@@ -1,0 +1,64 @@
+name: DOR CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: dor_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d dor_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/dor_test
+      SECRET_KEY: ci-secret-key-that-is-long-enough-for-hs256-signing
+      SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+      LOCAL_STORAGE_DIR: /tmp/dor_test_media
+      PUBLIC_API_URL: http://testserver
+      FRONTEND_URL: http://testserver
+      RATE_LIMIT_ENABLED: "false"
+      ENABLE_SCHEDULER: "false"
+      ENABLE_INLINE_JOBS: "true"
+      RESET_TOKEN_ECHO: "true"
+      DEBUG: "true"
+      VIDEO_WIDTH: "720"
+      VIDEO_HEIGHT: "1280"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg and fonts
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core
+      - name: Install backend
+        run: pip install -r backend/requirements.txt
+      - name: Migrate
+        working-directory: backend
+        run: alembic upgrade head
+      - name: Run real Sarvam journey test
+        working-directory: backend
+        run: pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install and build
+        working-directory: frontend
+        run: npm ci && npm run build
