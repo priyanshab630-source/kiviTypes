@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
+import shutil
 import subprocess
 import tempfile
 from functools import lru_cache
@@ -39,21 +41,48 @@ def _family_for_text(text: str) -> str:
     return "DejaVu Sans"
 
 
+def _candidate_font_paths(family: str, bold: bool) -> list[Path]:
+    win_fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+    if family == "DejaVu Sans":
+        win_names = ["arialbd.ttf", "arial.ttf", "segoeuib.ttf", "segoeui.ttf"] if bold else ["arial.ttf", "segoeui.ttf", "arialbd.ttf"]
+        mac_names = ["Supplemental/Arial Bold.ttf", "Supplemental/Arial.ttf", "Arial Unicode.ttf"] if bold else ["Supplemental/Arial.ttf", "Arial Unicode.ttf"]
+        linux_names = ["dejavu/DejaVuSans-Bold.ttf", "dejavu/DejaVuSans.ttf", "noto/NotoSans-Bold.ttf", "noto/NotoSans-Regular.ttf"] if bold else ["dejavu/DejaVuSans.ttf", "noto/NotoSans-Regular.ttf"]
+    else:
+        win_names = ["Nirmalab.ttf", "Nirmala.ttf", "arialbd.ttf", "arial.ttf"] if bold else ["Nirmala.ttf", "arial.ttf", "segoeui.ttf"]
+        mac_names = ["Supplemental/Arial Unicode.ttf", "Supplemental/Arial Bold.ttf", "Supplemental/Arial.ttf"] if bold else ["Supplemental/Arial Unicode.ttf", "Supplemental/Arial.ttf"]
+        linux_names = ["noto/NotoSansDevanagari-Bold.ttf", "noto/NotoSansDevanagari-Regular.ttf", "noto/NotoSansBengali-Regular.ttf", "noto/NotoSans-Regular.ttf", "dejavu/DejaVuSans.ttf"] if bold else ["noto/NotoSansDevanagari-Regular.ttf", "noto/NotoSansBengali-Regular.ttf", "noto/NotoSans-Regular.ttf", "dejavu/DejaVuSans.ttf"]
+    candidates: list[Path] = []
+    candidates.extend(win_fonts / name for name in win_names)
+    candidates.extend(Path("/System/Library/Fonts") / name for name in mac_names)
+    candidates.extend(Path("/Library/Fonts") / name for name in mac_names)
+    candidates.extend(Path("/usr/share/fonts/truetype") / name for name in linux_names)
+    return candidates
+
+
 @lru_cache(maxsize=128)
 def _font_file(family: str, bold: bool) -> str:
-    spec = f"{family}:bold" if bold else family
-    try:
-        path = subprocess.check_output(["fc-match", "-f", "%{file}", spec], text=True, timeout=10).strip()
-        if path and Path(path).is_file():
-            return path
-    except (subprocess.SubprocessError, OSError):
-        pass
-    fallback = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-    return fallback
+    if shutil.which("fc-match"):
+        spec = f"{family}:bold" if bold else family
+        try:
+            path = subprocess.check_output(["fc-match", "-f", "%{file}", spec], text=True, timeout=10).strip()
+            if path and Path(path).is_file():
+                return path
+        except (subprocess.SubprocessError, OSError):
+            pass
+    for candidate in _candidate_font_paths(family, bold):
+        if candidate.is_file():
+            return str(candidate)
+    return ""
 
 
 def _font(text: str, size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(_font_file(_family_for_text(text), bold), size=size)
+    path = _font_file(_family_for_text(text), bold)
+    if path:
+        return ImageFont.truetype(path, size=size)
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
 
 
 def _wrap(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_width: int) -> list[str]:

@@ -58,6 +58,9 @@ export default function Layout() {
                 <item.icon className="h-[18px] w-[18px]" /> {item.label}
               </NavLink>
             ))}
+            <NavLink to="/family" className={({ isActive }) => cx('flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold', isActive ? 'bg-peach text-cocoa' : 'text-mocha hover:bg-cream')}>
+              <Users className="h-[18px] w-[18px]" /> Family
+            </NavLink>
             <NavLink to="/questions" className={({ isActive }) => cx('flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold', isActive ? 'bg-peach text-cocoa' : 'text-mocha hover:bg-cream')}>
               <Users className="h-[18px] w-[18px]" /> One question
             </NavLink>

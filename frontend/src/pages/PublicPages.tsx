@@ -10,7 +10,7 @@ export function LandingPage() {
   const features = [
     { icon: Smile, title: 'Aaj Ka Mood', body: 'See how everyone is feeling today, in a gentle row of familiar faces - not a noisy status feed.' },
     { icon: Mic, title: 'My Day', body: 'Share a voice note, a photo, a few words. Ordinary moments are enough.' },
-    { icon: Sparkles, title: 'Memory videos', body: 'DOR turns approved moments into a quiet, cinematic 15-30 second film.' },
+    { icon: Sparkles, title: 'AI story reels', body: 'DOR turns approved moments into a quiet, vertical 15-30 second story reel.' },
     { icon: Clock3, title: 'Time Machine', body: 'A private family archive with monthly recaps, birthdays and little stories.' },
   ]
   return (

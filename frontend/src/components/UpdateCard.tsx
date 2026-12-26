@@ -115,7 +115,7 @@ export default function UpdateCard({ update, onChange, compact = false }: { upda
             </div>
           ) : (
             <div className="flex items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3 text-xs text-mocha">
-              <span>{video.status === 'failed' ? 'The memory video could not be made. Try again in Studio.' : 'A memory video is being made...'}</span>
+              <span>{video.status === 'failed' ? 'The memory reel could not be made. Try again in Studio.' : 'A memory reel is being made...'}</span>
               {video.can_edit && <Link to={`/studio/${update.id}`} className="font-semibold text-terracotta">Open studio</Link>}
             </div>
           )}

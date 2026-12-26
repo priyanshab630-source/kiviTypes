@@ -1,5 +1,5 @@
 import { AnimatePresence } from 'framer-motion'
-import { Bell, ChevronRight, Clock3, Heart, Mic, MicOff, Plus, Send, Sparkles } from 'lucide-react'
+import { Bell, ChevronRight, Clock3, Heart, Mic, MicOff, Plus, Send, Sparkles, Users } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -90,7 +90,7 @@ export function DashboardPage() {
           </div>
         </Card>
         <Card className="flex flex-col justify-between bg-[#3D2A1E] text-ivory">
-          <div><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#E9B36C]">My Day</div><h2 className="mt-2 font-display text-3xl font-bold leading-tight">What was one little moment from today?</h2><p className="mt-2 text-sm leading-relaxed text-ivory/70">A photo, a voice note, or a single line. DOR can turn it into a quiet memory film.</p></div>
+          <div><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#E9B36C]">My Day</div><h2 className="mt-2 font-display text-3xl font-bold leading-tight">What was one little moment from today?</h2><p className="mt-2 text-sm leading-relaxed text-ivory/70">A photo, a voice note, or a single line. DOR can turn it into a quiet story reel.</p></div>
           <Link to="/share" className="mt-6 inline-flex"><Button className="bg-ivory text-cocoa hover:bg-peach"><Plus className="h-4 w-4" /> Share a little moment</Button></Link>
         </Card>
       </div>
@@ -100,10 +100,11 @@ export function DashboardPage() {
         {feed.length === 0 ? <Empty title="The first story is waiting" body="Share a small moment today. It doesn't have to be special - ordinary is welcome here." action={<Link to="/share"><Button>Share my day</Button></Link>} /> : <div className="space-y-4">{feed.map((item) => <UpdateCard key={item.id} update={item} />)}</div>}
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Link to="/memories" className="rounded-3xl border border-[#EAD9C8] bg-white/60 p-4 shadow-soft transition hover:-translate-y-0.5"><Clock3 className="h-5 w-5 text-terracotta" /><div className="mt-3 font-display text-xl font-bold">Time Machine</div><div className="mt-1 text-xs text-mocha">Revisit the moments you kept.</div></Link>
         <Link to="/questions" className="rounded-3xl border border-[#EAD9C8] bg-white/60 p-4 shadow-soft transition hover:-translate-y-0.5"><Heart className="h-5 w-5 text-terracotta" /><div className="mt-3 font-display text-xl font-bold">One question</div><div className="mt-1 text-xs text-mocha">A weekly family conversation.</div></Link>
         <Link to="/birthdays" className="rounded-3xl border border-[#EAD9C8] bg-white/60 p-4 shadow-soft transition hover:-translate-y-0.5"><Bell className="h-5 w-5 text-terracotta" /><div className="mt-3 font-display text-xl font-bold">Birthdays</div><div className="mt-1 text-xs text-mocha">Remember and celebrate together.</div></Link>
+        <Link to="/family" className="rounded-3xl border border-[#EAD9C8] bg-white/60 p-4 shadow-soft transition hover:-translate-y-0.5"><Users className="h-5 w-5 text-terracotta" /><div className="mt-3 font-display text-xl font-bold">Family circle</div><div className="mt-1 text-xs text-mocha">Invite and manage your people.</div></Link>
       </section>
 
       <AnimatePresence>
