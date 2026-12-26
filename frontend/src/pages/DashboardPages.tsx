@@ -6,7 +6,8 @@ import { useAuth } from '../context/AuthContext'
 import { del, get, post, put, timeAgo } from '../lib/api'
 import { useRecorder } from '../lib/recorder'
 import UpdateCard from '../components/UpdateCard'
-import { Avatar, Button, Card, Empty, ErrorBox, Modal, PageTitle, Spinner, cx, inputClass } from '../components/ui'
+import { MoodDetail, MoodRing } from '../components/MoodStatus'
+import { Button, Card, Empty, ErrorBox, Modal, PageTitle, Spinner, cx, inputClass } from '../components/ui'
 
 const FALLBACK_MOODS = [
   { code: 'happy', label: 'Happy', emoji: '😊', color: '#F2C66D' }, { code: 'excited', label: 'Excited', emoji: '🤩', color: '#FFB45E' },
@@ -69,10 +70,10 @@ export function DashboardPage() {
           {(moods?.members || []).map((card: any) => {
             const mood = card.mood
             return (
-              <button key={card.user.id} onClick={() => setSelected(card)} className="group w-[132px] shrink-0 rounded-3xl border border-[#EAD9C8] bg-white/65 p-3 text-center shadow-soft transition hover:-translate-y-0.5 hover:bg-white">
-                <div className="mx-auto w-fit"><Avatar name={card.user.display_name} url={card.user.avatar_url} size="lg" moodEmoji={mood?.mood?.emoji} /></div>
-                <div className="mt-2 truncate text-sm font-bold text-cocoa">{card.user.display_name}</div>
-                {mood ? <><div className="mt-0.5 text-[11px] font-semibold" style={{ color: mood.mood.color }}>{mood.mood.label}</div><div className="mt-1 line-clamp-2 min-h-[28px] text-[10px] leading-snug text-mocha/80">{mood.caption || 'Shared a mood'}</div><div className="mt-1 text-[9px] text-mocha/55">{timeAgo(mood.updated_at)}</div></> : <><div className="mt-1 text-[11px] text-mocha/60">No mood yet</div><div className="mt-2 text-[10px] text-mocha/45">Tap to see their day</div></>}
+              <button key={card.user.id} onClick={() => setSelected(card)} className="group flex w-[84px] shrink-0 flex-col items-center gap-1.5 text-center" aria-label={`${card.user.display_name}'s mood`}>
+                <MoodRing name={card.user.display_name} url={card.user.avatar_url} size="lg" mood={mood} />
+                <div className="w-full truncate text-xs font-bold text-cocoa">{card.user.display_name}</div>
+                {mood ? <div className="text-[10px] font-semibold" style={{ color: mood.mood.color }}>{mood.mood.label}</div> : <div className="text-[10px] text-mocha/50">No mood</div>}
               </button>
             )
           })}
@@ -107,11 +108,11 @@ export function DashboardPage() {
 
       <AnimatePresence>
         {selected && (
-          <Modal open onClose={() => setSelected(null)} title={`${selected.user.display_name}'s today`}>
-            <div className="flex items-center gap-3"><Avatar name={selected.user.display_name} url={selected.user.avatar_url} size="lg" moodEmoji={selected.mood?.mood?.emoji} /><div><div className="text-sm font-bold">{selected.mood ? selected.mood.mood.label : 'No current mood'}</div><div className="text-xs text-mocha">{selected.mood?.caption || 'They have not shared a mood right now.'}</div></div></div>
+          <Modal open onClose={() => setSelected(null)} title={`${selected.user.display_name}'s mood`}>
+            <MoodDetail mood={selected.mood} />
             <div className="mt-5 space-y-3">
-              {(selected.today || []).length === 0 && <p className="rounded-2xl bg-cream p-3 text-sm text-mocha">No check-ins shared today yet.</p>}
-              {(selected.today || []).map((item: any) => (
+              {(selected.today || []).filter((item: any) => item.id !== selected.mood?.id).length === 0 && <p className="rounded-2xl bg-cream p-3 text-sm text-mocha">No other check-ins shared today yet.</p>}
+              {(selected.today || []).filter((item: any) => item.id !== selected.mood?.id).map((item: any) => (
                 <div key={item.id} className="rounded-2xl border border-[#EAD9C8] bg-white/70 p-4">
                   <div className="flex items-center gap-2"><span className="text-2xl">{item.mood.emoji}</span><div><div className="text-sm font-bold">{item.mood.label} · {item.period}</div><div className="text-[11px] text-mocha/65">{timeAgo(item.updated_at)}</div></div></div>
                   {item.caption && <p className="mt-2 text-sm text-cocoa/85">"{item.caption}"</p>}
