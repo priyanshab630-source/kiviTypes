@@ -1,17 +1,22 @@
-import { Bell, BookOpen, Clock3, Home, PlusCircle, Settings, Smile, Users } from 'lucide-react'
+import { Bell, BookOpen, Clock3, Home, PlusCircle, Settings, Smile, Users, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { get } from '../lib/api'
 import { Avatar, Logo, cx } from './ui'
 
-const nav = [
+type NavItem = { to: string; label: string; icon: LucideIcon; center?: boolean }
+
+const nav: NavItem[] = [
   { to: '/app', label: 'Home', icon: Home },
   { to: '/mood', label: 'Mood', icon: Smile },
   { to: '/share', label: 'My Day', icon: PlusCircle, center: true },
   { to: '/feed', label: 'Stories', icon: BookOpen },
   { to: '/memories', label: 'Time Machine', icon: Clock3 },
 ]
+
+// Narrow screens hide the sidebar, so the bottom bar carries the Family entry too.
+const bottomNav: NavItem[] = [...nav.slice(0, 4), { to: '/family', label: 'Family', icon: Users }, nav[4]]
 
 export default function Layout() {
   const { user, family, families, familyId, selectFamily } = useAuth()
@@ -125,7 +130,7 @@ export default function Layout() {
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-[#EAD9C8] bg-ivory/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-md items-end justify-between">
-          {nav.map((item) => (
+          {bottomNav.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
