@@ -37,13 +37,40 @@ class Storage:
                 aws_secret_access_key=settings.s3_secret_access_key or None,
                 config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
             )
-            try:
-                self.client.head_bucket(Bucket=settings.s3_bucket)
-            except (BotoCoreError, ClientError):
+            self.signing_client = self.client
+            public_endpoint = (settings.s3_public_endpoint_url or "").rstrip("/")
+            internal_endpoint = (settings.s3_endpoint_url or "").rstrip("/")
+            if public_endpoint and public_endpoint != internal_endpoint:
+                self.signing_client = boto3.client(
+                    "s3",
+                    endpoint_url=public_endpoint,
+                    region_name=settings.s3_region,
+                    aws_access_key_id=settings.s3_access_key_id or None,
+                    aws_secret_access_key=settings.s3_secret_access_key or None,
+                    config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+                )
+            last_error: Exception | None = None
+            for attempt in range(10):
                 try:
-                    self.client.create_bucket(Bucket=settings.s3_bucket)
+                    self.client.head_bucket(Bucket=settings.s3_bucket)
+                    last_error = None
+                    break
+                except ClientError as exc:
+                    code = str((exc.response.get("Error") or {}).get("Code", ""))
+                    if code in ("404", "NoSuchBucket", "NotFound"):
+                        try:
+                            self.client.create_bucket(Bucket=settings.s3_bucket)
+                            last_error = None
+                            break
+                        except (BotoCoreError, ClientError) as create_exc:
+                            last_error = create_exc
+                    else:
+                        last_error = exc
                 except (BotoCoreError, ClientError) as exc:
-                    raise StorageError(f"Could not prepare S3 bucket: {exc}") from exc
+                    last_error = exc
+                time.sleep(1.5)
+            if last_error is not None:
+                raise StorageError(f"Could not prepare S3 bucket: {last_error}") from last_error
         else:
             raise StorageError("STORAGE_BACKEND must be 'local' or 's3'.")
 
@@ -110,7 +137,7 @@ class Storage:
         ttl = ttl or self.settings.media_url_ttl_seconds
         if self.backend == "s3":
             try:
-                return self.client.generate_presigned_url(
+                return self.signing_client.generate_presigned_url(
                     "get_object",
                     Params={"Bucket": self.settings.s3_bucket, "Key": key},
                     ExpiresIn=ttl,

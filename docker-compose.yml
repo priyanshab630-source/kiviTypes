@@ -23,6 +23,7 @@ services:
     volumes:
       - dor_minio:/data
     ports:
+      - "9000:9000"
       - "9001:9001"
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
@@ -40,6 +41,7 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-dor}:${POSTGRES_PASSWORD:-dor}@db:5432/${POSTGRES_DB:-dor}
       STORAGE_BACKEND: s3
       S3_ENDPOINT_URL: http://minio:9000
+      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
       S3_BUCKET: ${S3_BUCKET:-dor-media}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-dorminio}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-dorminio-secret}
@@ -65,6 +67,7 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-dor}:${POSTGRES_PASSWORD:-dor}@db:5432/${POSTGRES_DB:-dor}
       STORAGE_BACKEND: s3
       S3_ENDPOINT_URL: http://minio:9000
+      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
       S3_BUCKET: ${S3_BUCKET:-dor-media}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-dorminio}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-dorminio-secret}
@@ -84,6 +87,7 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-dor}:${POSTGRES_PASSWORD:-dor}@db:5432/${POSTGRES_DB:-dor}
       STORAGE_BACKEND: s3
       S3_ENDPOINT_URL: http://minio:9000
+      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
       S3_BUCKET: ${S3_BUCKET:-dor-media}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-dorminio}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-dorminio-secret}

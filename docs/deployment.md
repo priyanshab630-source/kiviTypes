@@ -17,6 +17,7 @@
    - `POSTGRES_PASSWORD`
    - `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`
    - `PUBLIC_API_URL`, `FRONTEND_URL`, `CORS_ORIGINS`
+   - `S3_PUBLIC_ENDPOINT_URL`: browser-reachable media URL. Local Compose default is `http://localhost:9000`. For a VPS use a media subdomain such as `https://media.example.com` proxied to MinIO port 9000.
 3. `docker compose up --build -d`
 4. Open `http://localhost:8080`.
 5. Verify `curl http://localhost:8080/health` and run the demo script from the root README.

@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     storage_backend: str = "local"
     local_storage_dir: str = "/tmp/dor_media"
     s3_endpoint_url: str | None = None
+    s3_public_endpoint_url: str | None = None
     s3_region: str = "ap-south-1"
     s3_bucket: str = "dor-media"
     s3_access_key_id: str | None = None
