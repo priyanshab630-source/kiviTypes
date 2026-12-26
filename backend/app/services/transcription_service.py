@@ -21,26 +21,32 @@ def _split_audio(data: bytes, suffix: str, seconds: int = 25) -> list[bytes]:
         src = Path(tmp) / f"input{suffix}"
         src.write_bytes(data)
         pattern = str(Path(tmp) / "chunk_%03d.mp3")
-        result = subprocess.run(
-            [
-                "ffmpeg",
-                "-y",
-                "-i",
-                str(src),
-                "-f",
-                "segment",
-                "-segment_time",
-                str(seconds),
-                "-c:a",
-                "libmp3lame",
-                "-b:a",
-                "64k",
-                pattern,
-            ],
-            capture_output=True,
-            timeout=180,
-            check=False,
-        )
+        try:
+            result = subprocess.run(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-i",
+                    str(src),
+                    "-f",
+                    "segment",
+                    "-segment_time",
+                    str(seconds),
+                    "-c:a",
+                    "libmp3lame",
+                    "-b:a",
+                    "64k",
+                    pattern,
+                ],
+                capture_output=True,
+                timeout=180,
+                check=False,
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="The server cannot prepare long voice notes because ffmpeg is not installed. Install ffmpeg and restart the API.",
+            ) from exc
         if result.returncode != 0:
             raise HTTPException(status_code=422, detail="That audio file could not be prepared for transcription.")
         return [path.read_bytes() for path in sorted(Path(tmp).glob("chunk_*.mp3"))]

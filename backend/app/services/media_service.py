@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.integrations.storage import StorageError, get_storage
 from app.models.models import FamilyMember, MediaAsset, User
-from app.utils.media import extension_for, inspect_upload, normalize_content_type
+from app.utils.media import FFmpegUnavailable, extension_for, inspect_upload, normalize_content_type
 
 settings = get_settings()
 storage = get_storage()
@@ -50,6 +50,11 @@ def save_media(
     else:
         try:
             meta = inspect_upload(data, filename, content_type)
+        except FFmpegUnavailable as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="The server cannot read audio or video files because ffmpeg is not installed. Install ffmpeg and restart the API.",
+            ) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         if kind and kind not in (meta["kind"], "file"):

@@ -69,21 +69,29 @@ def extension_for(content_type: str, filename: str) -> str:
     return suffix if suffix and len(suffix) <= 6 else ".bin"
 
 
+class FFmpegUnavailable(RuntimeError):
+    """Raised when the ffmpeg binary cannot be started on this server."""
+
+
 def _ffmpeg_info(data: bytes, suffix: str) -> str:
-    with tempfile.NamedTemporaryFile(suffix=suffix) as handle:
-        handle.write(data)
-        handle.flush()
+    # Write to a directory and close the file first: an open NamedTemporaryFile
+    # cannot be read by ffmpeg on Windows.
+    with tempfile.TemporaryDirectory(prefix="dor_probe_") as tmp:
+        path = Path(tmp) / f"upload{suffix}"
+        path.write_bytes(data)
         try:
             result = subprocess.run(
-                ["ffmpeg", "-hide_banner", "-i", handle.name],
+                ["ffmpeg", "-hide_banner", "-i", str(path)],
                 capture_output=True,
                 text=True,
                 timeout=30,
                 check=False,
             )
-            return result.stderr or ""
+        except FileNotFoundError as exc:
+            raise FFmpegUnavailable("ffmpeg is not installed on the server.") from exc
         except (subprocess.SubprocessError, OSError):
             return ""
+        return result.stderr or ""
 
 
 def _duration_from_info(info: str) -> float | None:
@@ -103,11 +111,17 @@ def _size_from_info(info: str) -> tuple[int | None, int | None]:
 
 
 def probe_duration(data: bytes, suffix: str) -> float | None:
-    return _duration_from_info(_ffmpeg_info(data, suffix))
+    try:
+        return _duration_from_info(_ffmpeg_info(data, suffix))
+    except FFmpegUnavailable:
+        return None
 
 
 def probe_video_size(data: bytes, suffix: str) -> tuple[int | None, int | None]:
-    return _size_from_info(_ffmpeg_info(data, suffix))
+    try:
+        return _size_from_info(_ffmpeg_info(data, suffix))
+    except FFmpegUnavailable:
+        return None, None
 
 
 def inspect_upload(data: bytes, filename: str, content_type: str) -> dict:
@@ -125,11 +139,12 @@ def inspect_upload(data: bytes, filename: str, content_type: str) -> dict:
         except Exception as exc:
             raise ValueError("That image could not be read. Try a JPG, PNG, or WebP file.") from exc
     else:
-        duration = probe_duration(data, suffix)
+        info = _ffmpeg_info(data, suffix)
+        duration = _duration_from_info(info)
         if duration is None:
             raise ValueError("That media file could not be read. Try a different file.")
         result["duration_seconds"] = duration
         if kind == "video":
-            width, height = probe_video_size(data, suffix)
+            width, height = _size_from_info(info)
             result["width"], result["height"] = width, height
     return result
