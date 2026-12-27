@@ -201,9 +201,12 @@ def render_storybook_scene(
     grain = Image.merge("RGBA", (noise, noise, noise, Image.new("L", size, 18)))
     image = Image.alpha_composite(image, grain)
     vignette, vd = _layer(size)
+    step = max(12, min(width, height) // 30)
     for i in range(6):
-        inset = i * 55
-        vd.rectangle((inset, inset, width - inset, height - inset), outline=(50, 30, 20, 14), width=40)
+        inset = i * step
+        if width - 2 * inset <= 0 or height - 2 * inset <= 0:
+            break
+        vd.rectangle((inset, inset, width - inset, height - inset), outline=(50, 30, 20, 14), width=max(10, step // 2))
     image = Image.alpha_composite(image, _blur(vignette, 60))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     image.convert("RGB").save(out_path, "JPEG", quality=92)
