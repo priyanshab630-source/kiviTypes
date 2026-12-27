@@ -64,6 +64,14 @@ export function DashboardPage() {
       </div>
       <ErrorBox message={error} />
 
+      {family && family.member_count < 2 && (
+        <Link to="/family" className="flex items-center gap-3 rounded-3xl border border-[#D8B9A4] bg-gradient-to-r from-[#FFF3E4] to-[#F7DCC7] p-4 shadow-soft transition hover:-translate-y-0.5">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/70 text-terracotta"><Users className="h-5 w-5" /></span>
+          <span className="min-w-0 flex-1"><span className="block font-display text-xl font-bold">Invite your family to DOR</span><span className="mt-0.5 block text-xs text-mocha">They need the invite link once. After that, everyone's moods and little moments appear here.</span></span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-terracotta" />
+        </Link>
+      )}
+
       <section>
         <div className="mb-3 flex items-center justify-between"><div><div className="text-[11px] font-bold uppercase tracking-[0.22em] text-terracotta">Aaj ka mood</div><h2 className="font-display text-2xl font-bold">How is everyone today?</h2></div><Link to="/mood" className="inline-flex items-center gap-1 text-xs font-bold text-terracotta">Share your mood <ChevronRight className="h-3.5 w-3.5" /></Link></div>
         <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

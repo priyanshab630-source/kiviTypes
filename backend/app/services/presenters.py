@@ -18,6 +18,7 @@ from app.models.models import (
     FamilyQuestion,
     MediaAsset,
     MemoryCaption,
+    MemoryScene,
     MemoryVideo,
     MonthlyMemory,
     MoodCategory,
@@ -228,11 +229,15 @@ def video_out(db: Session, video: MemoryVideo, viewer_id: str | None = None, inc
     captions = db.scalars(
         select(MemoryCaption).where(MemoryCaption.update_id == video.update_id).order_by(MemoryCaption.position)
     ).all()
+    scenes = db.scalars(
+        select(MemoryScene).where(MemoryScene.memory_video_id == video.id).order_by(MemoryScene.position)
+    ).all()
     return {
         "id": video.id,
         "update_id": video.update_id,
         "family_id": video.family_circle_id,
         "status": video.status,
+        "reel_style": getattr(video, "reel_style", "photo") or "photo",
         "video_url": url,
         "duration_seconds": video.duration_seconds,
         "title": video.title,
@@ -245,6 +250,15 @@ def video_out(db: Session, video: MemoryVideo, viewer_id: str | None = None, inc
         "created_at": video.created_at.isoformat() if video.created_at else None,
         "updated_at": video.updated_at.isoformat() if video.updated_at else None,
         "captions": [{"position": c.position, "text": c.text} for c in captions],
+        "scenes": [
+            {
+                "position": sc.position,
+                "visual": sc.visual_description,
+                "caption": sc.caption,
+                "duration": sc.duration_seconds,
+            }
+            for sc in scenes
+        ],
         "can_edit": viewer_id == video.user_id,
     }
 

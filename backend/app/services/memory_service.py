@@ -15,6 +15,7 @@ from app.models.models import (
     FamilyMember,
     MediaAsset,
     MemoryCaption,
+    MemoryScene,
     MemoryVideo,
     MonthlyMemory,
     UpdateMedia,
@@ -22,7 +23,7 @@ from app.models.models import (
     UserProfile,
     VoiceTranscript,
 )
-from app.services.ai_content import generate_memory_content, generate_monthly_summary
+from app.services.ai_content import generate_memory_content, generate_monthly_summary, generate_story_plan
 from app.services.notification_service import notify_video_ready
 from app.services.presenters import update_out, video_out
 
@@ -65,13 +66,13 @@ def _transcript_texts(db: Session, update_id: str, asset_ids: list[str]) -> list
     return texts
 
 
-def generate_memory(db: Session, user: User, update_id: str) -> MemoryVideo:
+def generate_memory(db: Session, user: User, update_id: str, reel_style: str = "photo") -> MemoryVideo:
     update = require_owner(db, update_id, user.id)
     profile = db.get(UserProfile, user.id)
     media_rows = _media_rows(db, update.id)
     assets = [asset for _, asset in media_rows]
     transcripts = _transcript_texts(db, update.id, [a.id for a in assets])
-    content = generate_memory_content(
+    common = dict(
         author_name=profile.display_name if profile else "Family member",
         update_title=update.title,
         update_text=update.text_content,
@@ -79,6 +80,11 @@ def generate_memory(db: Session, user: User, update_id: str) -> MemoryVideo:
         media=[{"kind": a.kind, "filename": a.original_filename} for a in assets],
         language=profile.preferred_language if profile else "en-IN",
     )
+    if reel_style == "storybook":
+        content = generate_story_plan(**common)
+    else:
+        content = generate_memory_content(**common)
+        content["scenes"] = []
     latest = latest_video(db, update.id)
     if latest is None or latest.approved_at is not None:
         video = MemoryVideo(
@@ -86,6 +92,7 @@ def generate_memory(db: Session, user: User, update_id: str) -> MemoryVideo:
             family_circle_id=update.family_circle_id,
             user_id=user.id,
             status="draft",
+            reel_style=reel_style,
         )
         db.add(video)
         db.flush()
@@ -96,38 +103,62 @@ def generate_memory(db: Session, user: User, update_id: str) -> MemoryVideo:
         video.duration_seconds = None
         video.error_message = None
         video.approved_at = None
+        video.reel_style = reel_style
+    video.render_attempts = 0
     video.title = content["title"]
     video.narrative = content["narrative"]
     video.opening_text = content["opening_text"]
     video.closing_text = content["closing_text"]
 
     db.execute(delete(MemoryCaption).where(MemoryCaption.update_id == update.id))
-    captions = content["captions"]
-    if assets:
-        captions = (captions + [""] * len(assets))[: len(assets)]
-        for position, caption in enumerate(captions):
-            if caption.strip():
+    db.execute(delete(MemoryScene).where(MemoryScene.memory_video_id == video.id))
+    if reel_style == "storybook":
+        for position, scene in enumerate(content.get("scenes", [])[:5]):
+            db.add(
+                MemoryScene(
+                    memory_video_id=video.id,
+                    position=position,
+                    visual_description=str(scene["visual"])[:1000],
+                    caption=str(scene.get("caption") or "")[:280] or None,
+                    duration_seconds=float(scene.get("duration") or 4.0),
+                )
+            )
+            if str(scene.get("caption") or "").strip():
                 db.add(
                     MemoryCaption(
                         update_id=update.id,
                         memory_video_id=video.id,
                         position=position,
-                        text=caption.strip()[:180],
+                        text=str(scene["caption"]).strip()[:180],
                     )
                 )
     else:
-        lines = [line.strip() for line in captions if line.strip()][:4]
-        if not lines:
-            lines = [content["narrative"][:180]]
-        for position, line in enumerate(lines):
-            db.add(
-                MemoryCaption(
-                    update_id=update.id,
-                    memory_video_id=video.id,
-                    position=position,
-                    text=line[:180],
+        captions = content["captions"]
+        if assets:
+            captions = (captions + [""] * len(assets))[: len(assets)]
+            for position, caption in enumerate(captions):
+                if caption.strip():
+                    db.add(
+                        MemoryCaption(
+                            update_id=update.id,
+                            memory_video_id=video.id,
+                            position=position,
+                            text=caption.strip()[:180],
+                        )
+                    )
+        else:
+            lines = [line.strip() for line in captions if line.strip()][:4]
+            if not lines:
+                lines = [content["narrative"][:180]]
+            for position, line in enumerate(lines):
+                db.add(
+                    MemoryCaption(
+                        update_id=update.id,
+                        memory_video_id=video.id,
+                        position=position,
+                        text=line[:180],
+                    )
                 )
-            )
     update.memory_narrative = content["narrative"]
     if not update.title:
         update.title = content["title"]
@@ -136,19 +167,23 @@ def generate_memory(db: Session, user: User, update_id: str) -> MemoryVideo:
     return video
 
 
-def queue_video(db: Session, user: User, update_id: str) -> MemoryVideo:
+def queue_video(db: Session, user: User, update_id: str, reel_style: str = "photo") -> MemoryVideo:
     update = require_owner(db, update_id, user.id)
     latest = latest_video(db, update.id)
     if latest is None or latest.approved_at is not None:
-        latest = generate_memory(db, user, update.id)
+        latest = generate_memory(db, user, update.id, reel_style)
+    elif latest.reel_style != reel_style:
+        latest = generate_memory(db, user, update.id, reel_style)
     if latest.status in ("queued", "generating"):
         return latest
     if latest.status == "ready" and latest.approved_at is None:
         return latest
-    if not latest.title or not latest.narrative:
-        latest = generate_memory(db, user, update.id)
+    scenes_count = db.scalar(select(func.count()).select_from(MemoryScene).where(MemoryScene.memory_video_id == latest.id)) or 0
+    if not latest.title or not latest.narrative or (reel_style == "storybook" and scenes_count == 0):
+        latest = generate_memory(db, user, update.id, reel_style)
     latest.status = "queued"
     latest.error_message = None
+    latest.render_attempts = 0
     db.commit()
     db.refresh(latest)
     return latest
@@ -204,6 +239,8 @@ def update_video_details(db: Session, user: User, video_id: str, payload) -> Mem
         video.closing_text = payload.closing_text.strip()[:280]
     if payload.narrative is not None:
         video.narrative = payload.narrative.strip()
+    if getattr(payload, "reel_style", None) is not None:
+        video.reel_style = payload.reel_style
     if payload.captions:
         db.execute(delete(MemoryCaption).where(MemoryCaption.update_id == video.update_id))
         for position, text in enumerate(payload.captions[:12]):

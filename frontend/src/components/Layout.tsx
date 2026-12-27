@@ -12,11 +12,17 @@ const nav: NavItem[] = [
   { to: '/mood', label: 'Mood', icon: Smile },
   { to: '/share', label: 'My Day', icon: PlusCircle, center: true },
   { to: '/feed', label: 'Stories', icon: BookOpen },
-  { to: '/memories', label: 'Time Machine', icon: Clock3 },
 ]
 
-// Narrow screens hide the sidebar, so the bottom bar carries the Family entry too.
-const bottomNav: NavItem[] = [...nav.slice(0, 4), { to: '/family', label: 'Family', icon: Users }, nav[4]]
+const moreNav: NavItem[] = [
+  { to: '/family', label: 'Family', icon: Users },
+  { to: '/memories', label: 'Time Machine', icon: Clock3 },
+  { to: '/questions', label: 'One question', icon: Users },
+  { to: '/birthdays', label: 'Birthdays', icon: Bell },
+]
+
+// Five simple destinations on a phone: Home, Mood, My Day, Stories, Family.
+const bottomNav: NavItem[] = [...nav, { to: '/family', label: 'Family', icon: Users }]
 
 export default function Layout() {
   const { user, family, families, familyId, selectFamily } = useAuth()
@@ -63,15 +69,21 @@ export default function Layout() {
                 <item.icon className="h-[18px] w-[18px]" /> {item.label}
               </NavLink>
             ))}
-            <NavLink to="/family" className={({ isActive }) => cx('flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold', isActive ? 'bg-peach text-cocoa' : 'text-mocha hover:bg-cream')}>
-              <Users className="h-[18px] w-[18px]" /> Family
-            </NavLink>
-            <NavLink to="/questions" className={({ isActive }) => cx('flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold', isActive ? 'bg-peach text-cocoa' : 'text-mocha hover:bg-cream')}>
-              <Users className="h-[18px] w-[18px]" /> One question
-            </NavLink>
-            <NavLink to="/birthdays" className={({ isActive }) => cx('flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold', isActive ? 'bg-peach text-cocoa' : 'text-mocha hover:bg-cream')}>
-              <span className="w-[18px] text-center">🎂</span> Birthdays
-            </NavLink>
+            <div className="px-4 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.2em] text-mocha/45">More</div>
+            {moreNav.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  cx(
+                    'flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition',
+                    isActive ? 'bg-peach text-cocoa' : 'text-mocha hover:bg-cream hover:text-cocoa',
+                  )
+                }
+              >
+                <item.icon className="h-[18px] w-[18px]" /> {item.label}
+              </NavLink>
+            ))}
           </div>
           <div className="mt-auto rounded-3xl bg-peach/50 p-4">
             <p className="font-display text-lg font-bold">Har doori se pare, ek dor.</p>

@@ -142,13 +142,16 @@ class TranslateIn(BaseModel):
 
 class MemoryGenerateIn(BaseModel):
     update_id: str
+    reel_style: Literal["photo", "storybook"] = "photo"
 
 
 class VideoGenerateIn(BaseModel):
     update_id: str
+    reel_style: Literal["photo", "storybook"] = "photo"
 
 
 class VideoCaptionsIn(BaseModel):
+    reel_style: Literal["photo", "storybook"] | None = None
     title: str | None = Field(default=None, max_length=140)
     opening_text: str | None = Field(default=None, max_length=280)
     closing_text: str | None = Field(default=None, max_length=280)

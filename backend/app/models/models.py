@@ -175,6 +175,8 @@ class MemoryVideo(Base):
     family_circle_id: Mapped[str] = mapped_column(ForeignKey("family_circles.id", ondelete="CASCADE"), index=True, nullable=False)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="queued", nullable=False)
+    reel_style: Mapped[str] = mapped_column(String(20), default="photo", nullable=False)
+    render_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     storage_key: Mapped[str | None] = mapped_column(String(600))
     duration_seconds: Mapped[float | None] = mapped_column(Float)
     title: Mapped[str | None] = mapped_column(String(140))
@@ -185,6 +187,19 @@ class MemoryVideo(Base):
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class MemoryScene(Base):
+    __tablename__ = "memory_scenes"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    memory_video_id: Mapped[str] = mapped_column(ForeignKey("memory_videos.id", ondelete="CASCADE"), index=True, nullable=False)
+    position: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    visual_description: Mapped[str] = mapped_column(Text, nullable=False)
+    caption: Mapped[str | None] = mapped_column(String(280))
+    duration_seconds: Mapped[float] = mapped_column(Float, default=4.0, nullable=False)
+    image_asset_id: Mapped[str | None] = mapped_column(ForeignKey("media_assets.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
 class MemoryCaption(Base):

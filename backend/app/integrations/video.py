@@ -358,6 +358,62 @@ def generate_memory_video(
     return _duration(out_path)
 
 
+def generate_storybook_video(
+    *,
+    out_path: Path,
+    scenes: list[dict],
+    title: str,
+    narrative: str,
+    opening_text: str,
+    closing_text: str,
+    date_label: str,
+) -> float:
+    """Assemble 3-5 illustrated scenes into a silent 9:16 animated storybook reel."""
+    visual_scenes = [s for s in scenes if Path(str(s.get("path", ""))).is_file()][:5]
+    if not visual_scenes:
+        raise VideoGenerationError("No storybook illustrations were available for this reel.")
+    width, height = settings.video_width, settings.video_height
+    with tempfile.TemporaryDirectory(prefix="dor_storybook_") as tmp_name:
+        tmp = Path(tmp_name)
+        segments: list[Path] = []
+        blank = tmp / "blank_overlay.png"
+        Image.new("RGBA", (width, height), (0, 0, 0, 0)).save(blank)
+
+        opening = tmp / "opening.png"
+        _make_card(opening, title=opening_text or "A little story from today", subtitle=date_label, dark=True, footer="A hand-painted story from your day")
+        seg = tmp / "seg_000.mp4"
+        _segment_image(opening, blank, 2.5, seg, zoom=False)
+        segments.append(seg)
+
+        raw_durations = []
+        for scene in visual_scenes:
+            try:
+                raw_durations.append(float(scene.get("duration") or 4.0))
+            except (TypeError, ValueError):
+                raw_durations.append(4.0)
+        target_total = max(settings.video_min_seconds, min(settings.video_max_seconds, 5.0 + sum(raw_durations)))
+        available = max(6.0, target_total - 5.0)
+        raw_sum = sum(max(2.5, min(6.0, d)) for d in raw_durations) or 1.0
+        scale = available / raw_sum
+        for index, (scene, raw) in enumerate(zip(visual_scenes, raw_durations)):
+            duration = max(2.5, min(6.0, raw)) * scale
+            overlay = tmp / f"overlay_{index:03d}.png"
+            _make_caption_overlay(overlay, str(scene.get("caption") or ""), date_label)
+            seg = tmp / f"seg_{index + 1:03d}.mp4"
+            _segment_image(Path(str(scene["path"])), overlay, duration, seg, zoom=True)
+            segments.append(seg)
+
+        closing = tmp / "closing.png"
+        _make_card(closing, title=closing_text or "Until the next little moment", dark=True, footer="DOR")
+        seg = tmp / "seg_closing.mp4"
+        _segment_image(closing, blank, 2.5, seg, zoom=False)
+        segments.append(seg)
+
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        _concat(segments, out_path, tmp)
+    return _duration(out_path)
+
+
 def _duration(path: Path) -> float:
     try:
         result = subprocess.run(

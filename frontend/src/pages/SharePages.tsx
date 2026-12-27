@@ -77,10 +77,10 @@ export function StudioPage() {
 
 export function StudioPanel({ updateId }: { updateId: string }) {
   const { familyId } = useAuth(); const [update, setUpdate] = useState<any>(null); const [video, setVideo] = useState<any>(null)
-  const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(''); const [error, setError] = useState(''); const [editing, setEditing] = useState(false)
+  const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(''); const [error, setError] = useState(''); const [editing, setEditing] = useState(false); const [style, setStyle] = useState<'photo' | 'storybook'>('photo')
   const [form, setForm] = useState({ title: '', opening_text: '', closing_text: '', narrative: '', captions: '' })
 
-  const fill = (v: any) => { setVideo(v); if (v) setForm({ title: v.title || '', opening_text: v.opening_text || '', closing_text: v.closing_text || '', narrative: v.narrative || '', captions: (v.captions || []).map((c: any) => c.text).join('\n') }) }
+  const fill = (v: any) => { setVideo(v); if (v) { setStyle(v.reel_style === 'storybook' ? 'storybook' : 'photo'); setForm({ title: v.title || '', opening_text: v.opening_text || '', closing_text: v.closing_text || '', narrative: v.narrative || '', captions: (v.captions || []).map((c: any) => c.text).join('\n') }) } }
   const load = useCallback(async () => { try { const u = await get(`/api/updates/${updateId}`); setUpdate(u); if (u.video) fill(u.video) } catch (err: any) { setError(err.message) } finally { setLoading(false) } }, [updateId])
   useEffect(() => { load() }, [load])
 
@@ -92,15 +92,15 @@ export function StudioPanel({ updateId }: { updateId: string }) {
 
   const generateMemory = async () => {
     setBusy('memory'); setError('')
-    try { const v = await post('/api/ai/generate-memory', { update_id: updateId }); fill(v) } catch (err: any) { setError(err.message) } finally { setBusy('') }
+    try { const v = await post('/api/ai/generate-memory', { update_id: updateId, reel_style: style }); fill(v) } catch (err: any) { setError(err.message) } finally { setBusy('') }
   }
   const makeVideo = async () => {
     setBusy('video'); setError('')
-    try { const v = await post('/api/ai/generate-video', { update_id: updateId }); fill(v) } catch (err: any) { setError(err.message) } finally { setBusy('') }
+    try { const v = await post('/api/ai/generate-video', { update_id: updateId, reel_style: style }); fill(v) } catch (err: any) { setError(err.message) } finally { setBusy('') }
   }
   const saveEdits = async () => {
     if (!video) return; setBusy('save'); setError('')
-    try { const v = await put(`/api/ai/videos/${video.id}`, { ...form, captions: form.captions.split('\n').map((line) => line.trim()).filter(Boolean) }); fill(v); setEditing(false); await makeVideo() } catch (err: any) { setError(err.message) } finally { setBusy('') }
+    try { const v = await put(`/api/ai/videos/${video.id}`, { ...form, reel_style: style, captions: form.captions.split('\n').map((line) => line.trim()).filter(Boolean) }); fill(v); setEditing(false); await makeVideo() } catch (err: any) { setError(err.message) } finally { setBusy('') }
   }
   const approve = async () => {
     if (!video) return; setBusy('approve'); setError('')
@@ -119,7 +119,18 @@ export function StudioPanel({ updateId }: { updateId: string }) {
           {video?.status === 'failed' && <div className="mt-4 flex justify-center"><Button className="bg-ivory text-cocoa hover:bg-peach" onClick={makeVideo} disabled={busy === 'video'}><RefreshCw className="h-4 w-4" /> Try again</Button></div>}
         </Card>
         <div className="space-y-4">
+          <Card>
+            <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">Reel style</div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setStyle('photo')} className={cx('rounded-2xl border p-3 text-left transition', style === 'photo' ? 'border-terracotta bg-peach/60' : 'border-[#EAD9C8] bg-ivory/60 hover:bg-cream')}><div className="text-lg">Photo reel</div><div className="mt-1 text-[11px] leading-snug text-mocha">Your photos and voice note, with gentle motion and captions.</div></button>
+              <button type="button" onClick={() => setStyle('storybook')} className={cx('rounded-2xl border p-3 text-left transition', style === 'storybook' ? 'border-terracotta bg-peach/60' : 'border-[#EAD9C8] bg-ivory/60 hover:bg-cream')}><div className="text-lg">Storybook reel</div><div className="mt-1 text-[11px] leading-snug text-mocha">3-5 hand-painted story scenes written from your day.</div></button>
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-mocha/65">Storybook reels use original illustrated scenes, not real-person likenesses. You still approve before sharing.</p>
+          </Card>
           <Card><div className="text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">Memory details</div><h2 className="mt-1 font-display text-2xl font-bold">{video?.title || update.title || 'A little moment'}</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-mocha">{video?.narrative || update.memory_narrative || update.text || 'Add a few words to your memory first.'}</p>{video?.duration_seconds && <div className="mt-3 text-xs text-mocha/60">{video.duration_seconds}s · silent film · 9:16</div>}</Card>
+          {video?.reel_style === 'storybook' && (video.scenes || []).length > 0 && (
+            <Card><div className="text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">Story scenes</div><div className="mt-3 space-y-2">{(video.scenes || []).map((scene: any) => <div key={scene.position} className="rounded-2xl bg-cream/60 p-3"><div className="text-[10px] font-bold uppercase tracking-wide text-clay">Scene {scene.position + 1} · {scene.duration}s</div><div className="mt-1 text-sm font-semibold">{scene.caption}</div><div className="mt-1 text-xs leading-relaxed text-mocha">{scene.visual}</div></div>)}</div></Card>
+          )}
           {video && !video.is_approved && video.status === 'ready' && <Card className="space-y-3"><div className="text-sm font-semibold">Does this feel like your day?</div><div className="flex flex-wrap gap-2"><Button onClick={approve} disabled={busy === 'approve'}><Check className="h-4 w-4" /> {busy === 'approve' ? 'Sharing...' : 'Approve and share with family'}</Button><Button variant="secondary" onClick={() => setEditing((value) => !value)}>{editing ? 'Close editor' : 'Edit words'}</Button><Button variant="ghost" onClick={makeVideo} disabled={busy === 'video'}><RefreshCw className="h-4 w-4" /> Regenerate</Button></div><p className="text-xs text-mocha/65">Until you approve it, this video stays private to you.</p></Card>}
           {video?.is_approved && <Card className="bg-[#EAF2E5]"><div className="flex items-center gap-2 font-semibold text-[#3F5B39]"><Check className="h-4 w-4" /> Approved and shared with your family.</div></Card>}
           {editing && video && <Card className="space-y-3"><Field label="Title"><input className={inputClass} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field><Field label="Opening line"><input className={inputClass} value={form.opening_text} onChange={(e) => setForm({ ...form, opening_text: e.target.value })} /></Field><Field label="Closing line"><input className={inputClass} value={form.closing_text} onChange={(e) => setForm({ ...form, closing_text: e.target.value })} /></Field><Field label="Narrative"><textarea className={cx(inputClass, 'min-h-[100px]')} value={form.narrative} onChange={(e) => setForm({ ...form, narrative: e.target.value })} /></Field><Field label="Captions, one per line"><textarea className={cx(inputClass, 'min-h-[100px]')} value={form.captions} onChange={(e) => setForm({ ...form, captions: e.target.value })} /></Field><Button onClick={saveEdits} disabled={busy === 'save'}>{busy === 'save' ? 'Saving and re-rendering...' : 'Save and re-render'}</Button></Card>}

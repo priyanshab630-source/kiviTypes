@@ -202,6 +202,89 @@ def interpret_mood_explicit(text: str, categories: list[dict[str, str]]) -> dict
     }
 
 
+BLOCKED_STORY_TERMS = {
+    "violence", "violent", "kill", "killing", "murder", "suicide", "self-harm", "self harm",
+    "nude", "nudity", "sexual", "sex", "weapon", "gun", "blood", "gore", "bomb", "terrorist",
+    "cocaine", "heroin", "drug", "hate", "slur", "abuse", "abusive",
+}
+
+
+def _story_scene_safe(text: str) -> bool:
+    lowered = (text or "").lower()
+    return bool(lowered.strip()) and not any(term in lowered for term in BLOCKED_STORY_TERMS)
+
+
+def generate_story_plan(
+    *,
+    author_name: str,
+    update_title: str | None,
+    update_text: str | None,
+    transcripts: list[str],
+    media: list[dict[str, Any]],
+    language: str,
+) -> dict[str, Any]:
+    """Plan a 3-5 scene hand-painted storybook reel using only approved material."""
+    facts = (update_text or "").strip()
+    transcript_text = "\n".join(t.strip() for t in transcripts if t and t.strip())
+    if not facts and not transcript_text:
+        facts = "(The person shared media without a written or spoken description.)"
+    media_lines = [f"{i}: {m.get('kind')} — {m.get('filename', 'media')}" for i, m in enumerate(media)]
+    system = (
+        "You are the storybook editor for DOR, a private family diary. "
+        "Create a 3-5 scene plan for a vertical hand-painted storybook reel. "
+        "Use only the supplied material. Never invent events, people, places, feelings or times. "
+        "Do not describe real person likenesses, violence, self-harm, sexual content, hate, weapons, drugs or medical diagnosis. "
+        "Visual descriptions must be original, illustration-friendly and free of text, logos and readable writing. "
+        "Each scene is a small moment, not a plot twist. Durations are 3-6 seconds. "
+        "Captions are at most 9 words and grounded in the material. "
+        "Opening and closing lines are gentle framing, not factual claims. "
+        "Write in the person's preferred language. Return only JSON."
+    )
+    user = (
+        f"Author: {author_name}\nPreferred language: {language}\nTitle hint: {update_title or '(none)'}\n"
+        f"Written note: {facts}\nVoice transcript(s): {transcript_text or '(none)'}\n"
+        f"Media in order:\n{chr(10).join(media_lines) or '(no media)'}\n\n"
+        "Return JSON with exactly: "
+        '{"title":"...","narrative":"...","opening_text":"...","closing_text":"...",'
+        '"scenes":[{"visual":"...","caption":"...","duration":4}]}. '
+        "Scenes must be 3 to 5 items. Use duration between 3 and 6."
+    )
+    last_error = "The storybook scene plan was invalid."
+    for attempt in range(2):
+        data = get_sarvam().chat_json(
+            system if attempt == 0 else system + " Your previous plan was invalid or unsafe. Return a safe, valid 3-5 scene plan.",
+            user,
+            model=get_sarvam().settings.sarvam_chat_fast_model,
+            max_tokens=1800,
+            temperature=0.35,
+        )
+        raw_scenes = data.get("scenes") or []
+        scenes: list[dict[str, Any]] = []
+        if isinstance(raw_scenes, list):
+            for item in raw_scenes[:5]:
+                if not isinstance(item, dict):
+                    continue
+                visual = str(item.get("visual") or "").strip()[:240]
+                caption = str(item.get("caption") or "").strip()[:180]
+                try:
+                    duration = float(item.get("duration") or 4)
+                except (TypeError, ValueError):
+                    duration = 4.0
+                duration = max(3.0, min(6.0, duration))
+                if _story_scene_safe(visual) and _story_scene_safe(caption):
+                    scenes.append({"visual": visual, "caption": caption, "duration": duration})
+        if 3 <= len(scenes) <= 5:
+            return {
+                "title": str(data.get("title") or update_title or "A little story").strip()[:140],
+                "narrative": str(data.get("narrative") or facts).strip(),
+                "opening_text": str(data.get("opening_text") or "A little story from today").strip()[:280],
+                "closing_text": str(data.get("closing_text") or "Until the next little moment").strip()[:280],
+                "scenes": scenes,
+            }
+        last_error = "Sarvam 105B did not return 3-5 safe storybook scenes."
+    raise SarvamError(last_error)
+
+
 def generate_memory_content(
     *,
     author_name: str,

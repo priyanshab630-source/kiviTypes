@@ -86,7 +86,7 @@ def translate(payload: TranslateIn, user: User = Depends(get_current_user), db: 
 
 @router.post("/generate-memory")
 def generate_memory(payload: MemoryGenerateIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    video = memory_service.generate_memory(db, user, payload.update_id)
+    video = memory_service.generate_memory(db, user, payload.update_id, payload.reel_style)
     return video_out(db, video, user.id)
 
 
@@ -97,7 +97,7 @@ def generate_video(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    video = memory_service.queue_video(db, user, payload.update_id)
+    video = memory_service.queue_video(db, user, payload.update_id, payload.reel_style)
     if video.status == "queued" and settings.enable_inline_jobs:
         background_tasks.add_task(process_video_job, video.id)
     return video_out(db, video, user.id)

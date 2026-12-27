@@ -52,6 +52,7 @@ A daughter in another city can share her morning mood. Her mother can see it and
 - Sarvam 105B writes a short narrative, opening/closing lines and captions using **only** the supplied text, approved transcript and media metadata.
 - FFmpeg builds a silent 1080x1920 MP4 with warm opening/closing cards, subtle Ken Burns motion, captions and soft typography. Text-only moments become beautiful text cards instead of fake photo scenes.
 - The video stays private to the author until they explicitly approve it.
+- **Storybook reel:** choose `Photo reel` or `Storybook reel` in Reel Studio. Sarvam 105B writes a 3-5 scene plan; DOR draws original hand-painted-style illustrations and FFmpeg animates them into a vertical silent reel. It does not use real-person likenesses or an external image/video model.
 - Users can edit title, opening/closing lines, narrative and captions, then re-render.
 - A background worker handles queued renders; normal API requests are not blocked.
 

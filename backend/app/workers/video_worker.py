@@ -12,11 +12,13 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.integrations.storage import get_storage
-from app.integrations.video import VideoGenerationError, generate_memory_video
+from app.integrations.storybook import render_storybook_scene
+from app.integrations.video import VideoGenerationError, generate_memory_video, generate_storybook_video
 from app.models.models import (
     DailyUpdate,
     MediaAsset,
     MemoryCaption,
+    MemoryScene,
     MemoryVideo,
     UpdateMedia,
 )
@@ -33,73 +35,117 @@ def _date_label(update: DailyUpdate) -> str:
     return f"{day.day} {MONTHS[day.month - 1]} {day.year}"
 
 
+def _render_video(video: MemoryVideo, update: DailyUpdate, db: Session, tmp: Path) -> tuple[bytes, float]:
+    if video.reel_style == "storybook":
+        scenes = db.scalars(
+            select(MemoryScene).where(MemoryScene.memory_video_id == video.id).order_by(MemoryScene.position)
+        ).all()
+        if not scenes:
+            raise VideoGenerationError("The storybook scene plan is missing. Please generate the story again.")
+        story_scenes: list[dict] = []
+        for scene in scenes[:5]:
+            image_path = tmp / f"scene_{scene.position:03d}.jpg"
+            render_storybook_scene(
+                scene.visual_description,
+                image_path,
+                width=settings.video_width,
+                height=settings.video_height,
+                index=scene.position,
+            )
+            story_scenes.append(
+                {
+                    "path": str(image_path),
+                    "caption": scene.caption or "",
+                    "duration": scene.duration_seconds or 4.0,
+                }
+            )
+        out_path = tmp / "storybook.mp4"
+        duration = generate_storybook_video(
+            out_path=out_path,
+            scenes=story_scenes,
+            title=video.title or update.title or "A little story",
+            narrative=video.narrative or update.memory_narrative or update.text_content or "",
+            opening_text=video.opening_text or "A little story from today",
+            closing_text=video.closing_text or "Until the next little moment",
+            date_label=_date_label(update),
+        )
+        return out_path.read_bytes(), duration
+
+    rows = db.execute(
+        select(UpdateMedia, MediaAsset)
+        .join(MediaAsset, MediaAsset.id == UpdateMedia.media_asset_id)
+        .where(UpdateMedia.update_id == update.id)
+        .order_by(UpdateMedia.position)
+    ).all()
+    captions = {
+        c.position: c.text
+        for c in db.scalars(select(MemoryCaption).where(MemoryCaption.update_id == update.id)).all()
+    }
+    media: list[dict] = []
+    for link, asset in rows:
+        if asset.kind not in ("image", "video"):
+            continue
+        data = storage.read(asset.storage_key)
+        suffix = extension_for(asset.content_type, asset.original_filename)
+        path = tmp / f"media_{link.position:03d}{suffix}"
+        path.write_bytes(data)
+        media.append({"path": str(path), "kind": asset.kind, "caption": captions.get(link.position, "")})
+    out_path = tmp / "memory.mp4"
+    duration = generate_memory_video(
+        out_path=out_path,
+        media=media,
+        title=video.title or update.title or "A little moment",
+        narrative=video.narrative or update.memory_narrative or update.text_content or "",
+        opening_text=video.opening_text or "A little moment from today",
+        closing_text=video.closing_text or "Until the next little moment",
+        date_label=_date_label(update),
+    )
+    return out_path.read_bytes(), duration
+
+
 def process_video_job(video_id: str, db: Session | None = None) -> None:
     own_session = db is None
     db = db or SessionLocal()
     try:
-        video = db.get(MemoryVideo, video_id)
-        if video is None or video.status not in ("queued", "generating"):
-            return
-        video.status = "generating"
-        video.error_message = None
-        db.commit()
-        update = db.get(DailyUpdate, video.update_id)
-        if update is None:
-            raise VideoGenerationError("The daily update for this memory no longer exists.")
-        rows = db.execute(
-            select(UpdateMedia, MediaAsset)
-            .join(MediaAsset, MediaAsset.id == UpdateMedia.media_asset_id)
-            .where(UpdateMedia.update_id == update.id)
-            .order_by(UpdateMedia.position)
-        ).all()
-        captions = {
-            c.position: c.text
-            for c in db.scalars(select(MemoryCaption).where(MemoryCaption.update_id == update.id)).all()
-        }
-        with tempfile.TemporaryDirectory(prefix="dor_render_") as tmp_name:
-            tmp = Path(tmp_name)
-            media: list[dict] = []
-            for link, asset in rows:
-                if asset.kind not in ("image", "video"):
+        for attempt in range(2):
+            try:
+                video = db.get(MemoryVideo, video_id)
+                if video is None or video.status not in ("queued", "generating"):
+                    return
+                video.status = "generating"
+                video.render_attempts = int(video.render_attempts or 0) + 1
+                video.error_message = None
+                db.commit()
+                update = db.get(DailyUpdate, video.update_id)
+                if update is None:
+                    raise VideoGenerationError("The daily update for this memory no longer exists.")
+                with tempfile.TemporaryDirectory(prefix="dor_render_") as tmp_name:
+                    data, duration = _render_video(video, update, db, Path(tmp_name))
+                key = f"families/{video.family_circle_id}/memories/{video.id}/memory.mp4"
+                storage.save(key, data, "video/mp4")
+                video.storage_key = key
+                video.duration_seconds = duration
+                video.status = "ready"
+                video.error_message = None
+                db.commit()
+                logger.info("Memory reel %s ready (%ss, style=%s)", video.id, duration, video.reel_style)
+                return
+            except Exception as exc:
+                db.rollback()
+                video = db.get(MemoryVideo, video_id)
+                if video is None:
+                    return
+                if attempt == 0:
+                    video.status = "queued"
+                    video.error_message = f"Retrying after a temporary render problem: {str(exc)[:300]}"
+                    db.commit()
+                    logger.warning("Retrying memory reel %s after: %s", video_id, str(exc)[:300])
                     continue
-                data = storage.read(asset.storage_key)
-                suffix = extension_for(asset.content_type, asset.original_filename)
-                path = tmp / f"media_{link.position:03d}{suffix}"
-                path.write_bytes(data)
-                media.append(
-                    {
-                        "path": str(path),
-                        "kind": asset.kind,
-                        "caption": captions.get(link.position, ""),
-                    }
-                )
-            out_path = tmp / "memory.mp4"
-            duration = generate_memory_video(
-                out_path=out_path,
-                media=media,
-                title=video.title or update.title or "A little moment",
-                narrative=video.narrative or update.memory_narrative or update.text_content or "",
-                opening_text=video.opening_text or "A little moment from today",
-                closing_text=video.closing_text or "Until the next little moment",
-                date_label=_date_label(update),
-            )
-            data = out_path.read_bytes()
-            key = f"families/{video.family_circle_id}/memories/{video.id}/memory.mp4"
-            storage.save(key, data, "video/mp4")
-            video.storage_key = key
-            video.duration_seconds = duration
-            video.status = "ready"
-            video.error_message = None
-            db.commit()
-            logger.info("Memory video %s ready (%ss)", video.id, duration)
-    except Exception as exc:
-        db.rollback()
-        video = db.get(MemoryVideo, video_id)
-        if video is not None:
-            video.status = "failed"
-            video.error_message = str(exc)[:1000] if isinstance(exc, VideoGenerationError) else "Video generation failed. Please try again."
-            db.commit()
-        logger.exception("Memory video %s failed", video_id)
+                video.status = "failed"
+                video.error_message = str(exc)[:1000] if isinstance(exc, VideoGenerationError) else "Video generation failed after an automatic retry. Please try again."
+                db.commit()
+                logger.exception("Memory reel %s failed", video_id)
+                return
     finally:
         if own_session:
             db.close()
