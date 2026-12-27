@@ -60,6 +60,7 @@ class Settings(BaseSettings):
     scheduler_interval_seconds: int = 900
     video_worker_interval_seconds: int = 5
 
+    ffmpeg_binary: str | None = None
     video_width: int = 1080
     video_height: int = 1920
     video_fps: int = 30

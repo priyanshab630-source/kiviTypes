@@ -10,6 +10,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from app.utils.ffmpeg import ffmpeg_binary
+
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 VIDEO_TYPES = {"video/mp4", "video/webm", "video/quicktime"}
 AUDIO_TYPES = {
@@ -81,7 +83,7 @@ def _ffmpeg_info(data: bytes, suffix: str) -> str:
         path.write_bytes(data)
         try:
             result = subprocess.run(
-                ["ffmpeg", "-hide_banner", "-i", str(path)],
+                [ffmpeg_binary(), "-hide_banner", "-i", str(path)],
                 capture_output=True,
                 text=True,
                 timeout=30,

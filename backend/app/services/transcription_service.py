@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.integrations.sarvam import SarvamError, get_sarvam
+from app.utils.ffmpeg import ffmpeg_binary
 from app.integrations.storage import get_storage
 from app.models.models import MediaAsset, User, VoiceTranscript
 from app.utils.media import extension_for, probe_duration
@@ -24,7 +25,7 @@ def _split_audio(data: bytes, suffix: str, seconds: int = 25) -> list[bytes]:
         try:
             result = subprocess.run(
                 [
-                    "ffmpeg",
+                    ffmpeg_binary(),
                     "-y",
                     "-i",
                     str(src),

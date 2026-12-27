@@ -12,6 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 from app.core.config import get_settings
+from app.utils.ffmpeg import ffmpeg_binary
 
 logger = logging.getLogger("dor.video")
 settings = get_settings()
@@ -230,7 +231,7 @@ def _segment_image(image: Path, overlay: Path, duration: float, out: Path, *, zo
             f"[bg][1:v]overlay=0:0:shortest=1,format=yuv420p[v]"
         )
         cmd = [
-            "ffmpeg", "-y", "-i", str(image), "-loop", "1", "-framerate", str(fps), "-i", str(overlay),
+            ffmpeg_binary(), "-y", "-i", str(image), "-loop", "1", "-framerate", str(fps), "-i", str(overlay),
             "-filter_complex", vf, "-map", "[v]", "-frames:v", str(frames), "-an",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-r", str(fps),
             "-video_track_timescale", "90000", str(out),
@@ -241,7 +242,7 @@ def _segment_image(image: Path, overlay: Path, duration: float, out: Path, *, zo
             f"[bg][1:v]overlay=0:0:shortest=1,format=yuv420p[v]"
         )
         cmd = [
-            "ffmpeg", "-y", "-loop", "1", "-framerate", str(fps), "-i", str(image),
+            ffmpeg_binary(), "-y", "-loop", "1", "-framerate", str(fps), "-i", str(image),
             "-loop", "1", "-framerate", str(fps), "-i", str(overlay), "-t", f"{duration:.3f}",
             "-filter_complex", vf, "-map", "[v]", "-frames:v", str(frames), "-an",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-r", str(fps),
@@ -258,7 +259,7 @@ def _segment_video(clip: Path, overlay: Path, duration: float, out: Path) -> Non
         f"[bg][1:v]overlay=0:0:shortest=1,format=yuv420p[v]"
     )
     cmd = [
-        "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(clip),
+        ffmpeg_binary(), "-y", "-stream_loop", "-1", "-i", str(clip),
         "-loop", "1", "-framerate", str(fps), "-i", str(overlay), "-t", f"{duration:.3f}",
         "-filter_complex", vf, "-map", "[v]", "-frames:v", str(frames), "-an",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-r", str(fps),
@@ -272,7 +273,7 @@ def _concat(segments: list[Path], out: Path, tmp: Path) -> None:
     list_file.write_text("".join(f"file '{p.resolve()}'\n" for p in segments), encoding="utf-8")
     _run(
         [
-            "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(list_file),
+            ffmpeg_binary(), "-y", "-f", "concat", "-safe", "0", "-i", str(list_file),
             "-c", "copy", "-movflags", "+faststart", str(out),
         ],
         timeout=120,
@@ -360,7 +361,7 @@ def generate_memory_video(
 def _duration(path: Path) -> float:
     try:
         result = subprocess.run(
-            ["ffmpeg", "-hide_banner", "-i", str(path)],
+            [ffmpeg_binary(), "-hide_banner", "-i", str(path)],
             capture_output=True,
             text=True,
             timeout=30,
