@@ -66,7 +66,7 @@ def _transcript_texts(db: Session, update_id: str, asset_ids: list[str]) -> list
     return texts
 
 
-def generate_memory(db: Session, user: User, update_id: str, reel_style: str = "photo") -> MemoryVideo:
+def generate_memory(db: Session, user: User, update_id: str, reel_style: str = "photo", voiceover: bool = False) -> MemoryVideo:
     update = require_owner(db, update_id, user.id)
     profile = db.get(UserProfile, user.id)
     media_rows = _media_rows(db, update.id)
@@ -105,6 +105,7 @@ def generate_memory(db: Session, user: User, update_id: str, reel_style: str = "
         video.approved_at = None
         video.reel_style = reel_style
     video.render_attempts = 0
+    video.voiceover_enabled = bool(voiceover)
     video.title = content["title"]
     video.narrative = content["narrative"]
     video.opening_text = content["opening_text"]
@@ -167,20 +168,27 @@ def generate_memory(db: Session, user: User, update_id: str, reel_style: str = "
     return video
 
 
-def queue_video(db: Session, user: User, update_id: str, reel_style: str = "photo") -> MemoryVideo:
+def queue_video(db: Session, user: User, update_id: str, reel_style: str = "photo", voiceover: bool = False) -> MemoryVideo:
     update = require_owner(db, update_id, user.id)
     latest = latest_video(db, update.id)
     if latest is None or latest.approved_at is not None:
-        latest = generate_memory(db, user, update.id, reel_style)
+        latest = generate_memory(db, user, update.id, reel_style, voiceover)
     elif latest.reel_style != reel_style:
-        latest = generate_memory(db, user, update.id, reel_style)
+        latest = generate_memory(db, user, update.id, reel_style, voiceover)
+    if bool(latest.voiceover_enabled) != bool(voiceover):
+        latest.voiceover_enabled = bool(voiceover)
+        latest.status = "draft"
+        latest.storage_key = None
+        latest.duration_seconds = None
+        latest.approved_at = None
+        db.commit()
     if latest.status in ("queued", "generating"):
         return latest
     if latest.status == "ready" and latest.approved_at is None:
         return latest
     scenes_count = db.scalar(select(func.count()).select_from(MemoryScene).where(MemoryScene.memory_video_id == latest.id)) or 0
     if not latest.title or not latest.narrative or (reel_style == "storybook" and scenes_count == 0):
-        latest = generate_memory(db, user, update.id, reel_style)
+        latest = generate_memory(db, user, update.id, reel_style, voiceover)
     latest.status = "queued"
     latest.error_message = None
     latest.render_attempts = 0

@@ -11,16 +11,18 @@ from app.db.session import get_db
 from app.integrations.sarvam import get_sarvam
 from app.models.models import FamilyMember, Translation, User
 from app.schemas.schemas import (
+    DubIn,
     MemoryGenerateIn,
     SpeakIn,
     TranscriptUpdateIn,
     TranslateIn,
     VideoCaptionsIn,
     VideoGenerateIn,
+    VoiceoverIn,
 )
-from app.services import media_service, memory_service, transcription_service, update_service
+from app.services import content_studio_service, media_service, memory_service, transcription_service, update_service
 from app.services.ai_content import generate_daily_prompt
-from app.services.presenters import media_out, signed_asset_url, transcript_out, video_out
+from app.services.presenters import dubbing_out, media_out, signed_asset_url, transcript_out, video_out
 from app.utils.media import probe_duration
 from app.workers.video_worker import process_video_job
 
@@ -58,6 +60,37 @@ def edit_transcript(transcript_id: str, payload: TranscriptUpdateIn, user: User 
     return transcript_out(row, True)
 
 
+@router.post("/import-document")
+async def import_document(
+    file: UploadFile = File(...),
+    language: str = Form("en-IN"),
+    user: User = Depends(get_current_user),
+):
+    """Parse a diary page, letter or PDF into story text with Sarvam Document AI."""
+    data = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
+    if not data:
+        raise HTTPException(status_code=422, detail="The document is empty.")
+    if len(data) > settings.max_upload_mb * 1024 * 1024:
+        raise HTTPException(status_code=413, detail=f"Documents can be up to {settings.max_upload_mb} MB.")
+    content_type = file.content_type or "application/octet-stream"
+    allowed = {
+        "application/pdf",
+        "image/jpeg",
+        "image/png",
+        "image/tiff",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    }
+    if content_type not in allowed:
+        raise HTTPException(status_code=422, detail="Use a PDF, JPG, PNG, TIFF or DOCX file.")
+    try:
+        parsed = get_sarvam().parse_document(data, file.filename or "document.pdf", content_type, language=language)
+    except SarvamError as exc:
+        raise HTTPException(status_code=502, detail=f"Document AI could not read this file: {exc}") from exc
+    if not parsed.get("text"):
+        raise HTTPException(status_code=422, detail="No readable text was found in that document.")
+    return {"filename": file.filename, "language": language, "text": parsed["text"], "job_id": parsed.get("job_id")}
+
+
 @router.post("/translate")
 def translate(payload: TranslateIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     result = get_sarvam().translate(payload.text, payload.target_language, payload.source_language or "auto")
@@ -86,7 +119,7 @@ def translate(payload: TranslateIn, user: User = Depends(get_current_user), db: 
 
 @router.post("/generate-memory")
 def generate_memory(payload: MemoryGenerateIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    video = memory_service.generate_memory(db, user, payload.update_id, payload.reel_style)
+    video = memory_service.generate_memory(db, user, payload.update_id, payload.reel_style, payload.voiceover)
     return video_out(db, video, user.id)
 
 
@@ -97,7 +130,7 @@ def generate_video(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    video = memory_service.queue_video(db, user, payload.update_id, payload.reel_style)
+    video = memory_service.queue_video(db, user, payload.update_id, payload.reel_style, payload.voiceover)
     if video.status == "queued" and settings.enable_inline_jobs:
         background_tasks.add_task(process_video_job, video.id)
     return video_out(db, video, user.id)
@@ -107,6 +140,38 @@ def generate_video(
 def video_status(video_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     video = memory_service.get_video_for_viewer(db, video_id, user.id)
     return video_out(db, video, user.id)
+
+
+@router.post("/videos/{video_id}/voiceover")
+def add_voiceover(
+    video_id: str,
+    payload: VoiceoverIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    video = content_studio_service.add_voiceover(db, user, video_id, payload.language_code)
+    return video_out(db, video, user.id)
+
+
+@router.post("/videos/{video_id}/dub")
+def dub_video(
+    video_id: str,
+    payload: DubIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    job = content_studio_service.start_dubbing(db, user, video_id, payload.target_languages)
+    return dubbing_out(job)
+
+
+@router.get("/dubbing/{job_id}")
+def dubbing_status(
+    job_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    job = content_studio_service.refresh_dubbing(db, user, job_id)
+    return dubbing_out(job)
 
 
 @router.post("/videos/{video_id}/approve")

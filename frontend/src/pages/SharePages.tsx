@@ -32,6 +32,8 @@ export function SharePage() {
     } catch (err: any) { setError(err.message) } finally { setBusy('') }
   }
 
+  const importDocument = async (file: File | null) => { if (!file) return; setBusy('doc'); setError(''); try { const form = new FormData(); form.append('file', file); form.append('language', user?.preferred_language || 'en-IN'); const result = await post('/api/ai/import-document', form); setText((current) => current.trim() ? `${current}\n\n${result.text}` : result.text); setBusy('') } catch (err: any) { setError(err.message); setBusy('') } }
+
   const approveTranscript = async () => {
     if (!transcriptId || !voiceAsset) return; setBusy('transcript'); setError('')
     try { const tr = await put(`/api/ai/transcripts/${transcriptId}`, { transcript: transcriptText, approve: true }); setMedia((current) => current.some((item) => item.id === voiceAsset.id) ? current : [...current, { ...voiceAsset, caption: 'Voice note' }]); if (!text.trim()) setText(tr.edited_transcript || tr.transcript || ''); setBusy('') } catch (err: any) { setError(err.message); setBusy('') }
@@ -57,6 +59,7 @@ export function SharePage() {
           {question && <div className="rounded-2xl bg-gradient-to-br from-[#F8E8D8] to-[#F0CFB8] p-4"><div className="text-[10px] font-bold uppercase tracking-[0.18em] text-clay">Today's little prompt</div><div className="mt-1 font-display text-xl font-bold">{question}</div><button onClick={() => setUseQuestion(question)} className={cx('mt-2 rounded-full px-3 py-1.5 text-xs font-semibold', useQuestion === question ? 'bg-terracotta text-ivory' : 'bg-white/60 text-clay')}>{useQuestion === question ? 'Using this prompt' : 'Use this prompt'}</button></div>}
           <Field label="A small title (optional)"><input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="A slow, warm day" maxLength={140} /></Field>
           <Field label="What would you like your family to know?"><textarea className={cx(inputClass, 'min-h-[140px] resize-y')} value={text} onChange={(e) => setText(e.target.value)} placeholder="Chai in the morning, then some time with the plants..." maxLength={5000} /></Field>
+          <div className="flex flex-wrap items-center gap-2"><label className={cx('flex cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-[#D9BFA9] bg-cream/50 px-4 py-2.5 text-xs font-semibold text-clay hover:bg-cream')}><FileText className="h-4 w-4" /> Import a letter or diary page<input type="file" accept="application/pdf,image/*,.docx" className="hidden" onChange={(e) => importDocument(e.target.files?.[0] || null)} /></label><span className="text-xs text-mocha/60">{busy === 'doc' ? 'Reading your document with Document AI...' : 'PDF, photo or DOCX. DOR extracts the words; you can edit them.'}</span></div>
           <div className="grid gap-3 sm:grid-cols-2"><Field label="Category"><select className={inputClass} value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}</select></Field><Field label="Add photos or videos"><label className={cx('flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D9BFA9] bg-cream/50 px-4 py-3 text-sm font-semibold text-clay hover:bg-cream')}><ImagePlus className="h-4 w-4" /> Choose files<input type="file" accept="image/*,video/*" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} /></label></Field></div>
           <div className="flex flex-wrap gap-2">{!recorder.recording ? <Button variant="soft" onClick={recorder.start}><Mic className="h-4 w-4" /> Record a voice note</Button> : <Button variant="secondary" onClick={finishVoice}><MicOff className="h-4 w-4" /> Stop ({recorder.seconds}s)</Button>}<span className="self-center text-xs text-mocha/60">{busy === 'upload' ? 'Uploading...' : busy === 'voice' ? 'Listening to your voice note...' : 'Voice notes are transcribed first and used only after you approve them.'}</span></div>
           <ErrorBox message={recorder.error} />
@@ -77,10 +80,10 @@ export function StudioPage() {
 
 export function StudioPanel({ updateId }: { updateId: string }) {
   const { familyId } = useAuth(); const [update, setUpdate] = useState<any>(null); const [video, setVideo] = useState<any>(null)
-  const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(''); const [error, setError] = useState(''); const [editing, setEditing] = useState(false); const [style, setStyle] = useState<'photo' | 'storybook'>('photo')
+  const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(''); const [error, setError] = useState(''); const [editing, setEditing] = useState(false); const [style, setStyle] = useState<'photo' | 'storybook'>('photo'); const [voiceover, setVoiceover] = useState(false); const [dubLangs, setDubLangs] = useState<string[]>(['hi-IN']); const [dubbing, setDubbing] = useState<any>(null); const [dubBusy, setDubBusy] = useState(false)
   const [form, setForm] = useState({ title: '', opening_text: '', closing_text: '', narrative: '', captions: '' })
 
-  const fill = (v: any) => { setVideo(v); if (v) { setStyle(v.reel_style === 'storybook' ? 'storybook' : 'photo'); setForm({ title: v.title || '', opening_text: v.opening_text || '', closing_text: v.closing_text || '', narrative: v.narrative || '', captions: (v.captions || []).map((c: any) => c.text).join('\n') }) } }
+  const fill = (v: any) => { setVideo(v); if (v) { setStyle(v.reel_style === 'storybook' ? 'storybook' : 'photo'); setVoiceover(!!v.voiceover_enabled); setForm({ title: v.title || '', opening_text: v.opening_text || '', closing_text: v.closing_text || '', narrative: v.narrative || '', captions: (v.captions || []).map((c: any) => c.text).join('\n') }) } }
   const load = useCallback(async () => { try { const u = await get(`/api/updates/${updateId}`); setUpdate(u); if (u.video) fill(u.video) } catch (err: any) { setError(err.message) } finally { setLoading(false) } }, [updateId])
   useEffect(() => { load() }, [load])
 
@@ -90,17 +93,33 @@ export function StudioPanel({ updateId }: { updateId: string }) {
     return () => window.clearInterval(timer)
   }, [video?.id, video?.status])
 
+  useEffect(() => {
+    if (!dubbing || !['queued', 'in_progress'].includes(dubbing.status)) return
+    const timer = window.setInterval(async () => { try { const latest = await get(`/api/ai/dubbing/${dubbing.id}`); setDubbing(latest); if (!['queued', 'in_progress'].includes(latest.status)) window.clearInterval(timer) } catch { /* keep polling */ } }, 3000)
+    return () => window.clearInterval(timer)
+  }, [dubbing?.id, dubbing?.status])
+
+  const addVoiceover = async () => {
+    if (!video) return; setBusy('voiceover'); setError('')
+    try { const v = await post(`/api/ai/videos/${video.id}/voiceover`, { language_code: null }); fill(v) } catch (err: any) { setError(err.message) } finally { setBusy('') }
+  }
+  const startDubbing = async () => {
+    if (!video || dubLangs.length === 0) return; setDubBusy(true); setError('')
+    try { const job = await post(`/api/ai/videos/${video.id}/dub`, { target_languages: dubLangs }); setDubbing(job) } catch (err: any) { setError(err.message) } finally { setDubBusy(false) }
+  }
+  const toggleDubLang = (lang: string) => setDubLangs((current) => current.includes(lang) ? current.filter((item) => item !== lang) : [...current, lang])
+
   const generateMemory = async () => {
     setBusy('memory'); setError('')
-    try { const v = await post('/api/ai/generate-memory', { update_id: updateId, reel_style: style }); fill(v) } catch (err: any) { setError(err.message) } finally { setBusy('') }
+    try { const v = await post('/api/ai/generate-memory', { update_id: updateId, reel_style: style, voiceover }); fill(v) } catch (err: any) { setError(err.message) } finally { setBusy('') }
   }
   const makeVideo = async () => {
     setBusy('video'); setError('')
-    try { const v = await post('/api/ai/generate-video', { update_id: updateId, reel_style: style }); fill(v) } catch (err: any) { setError(err.message) } finally { setBusy('') }
+    try { const v = await post('/api/ai/generate-video', { update_id: updateId, reel_style: style, voiceover }); fill(v) } catch (err: any) { setError(err.message) } finally { setBusy('') }
   }
   const saveEdits = async () => {
     if (!video) return; setBusy('save'); setError('')
-    try { const v = await put(`/api/ai/videos/${video.id}`, { ...form, reel_style: style, captions: form.captions.split('\n').map((line) => line.trim()).filter(Boolean) }); fill(v); setEditing(false); await makeVideo() } catch (err: any) { setError(err.message) } finally { setBusy('') }
+    try { const v = await put(`/api/ai/videos/${video.id}`, { ...form, reel_style: style, voiceover, captions: form.captions.split('\n').map((line) => line.trim()).filter(Boolean) }); fill(v); setEditing(false); await makeVideo() } catch (err: any) { setError(err.message) } finally { setBusy('') }
   }
   const approve = async () => {
     if (!video) return; setBusy('approve'); setError('')
@@ -125,8 +144,10 @@ export function StudioPanel({ updateId }: { updateId: string }) {
               <button type="button" onClick={() => setStyle('photo')} className={cx('rounded-2xl border p-3 text-left transition', style === 'photo' ? 'border-terracotta bg-peach/60' : 'border-[#EAD9C8] bg-ivory/60 hover:bg-cream')}><div className="text-lg">Photo reel</div><div className="mt-1 text-[11px] leading-snug text-mocha">Your photos and voice note, with gentle motion and captions.</div></button>
               <button type="button" onClick={() => setStyle('storybook')} className={cx('rounded-2xl border p-3 text-left transition', style === 'storybook' ? 'border-terracotta bg-peach/60' : 'border-[#EAD9C8] bg-ivory/60 hover:bg-cream')}><div className="text-lg">Storybook reel</div><div className="mt-1 text-[11px] leading-snug text-mocha">3-5 hand-painted story scenes written from your day.</div></button>
             </div>
+            <label className="mt-3 flex cursor-pointer items-center gap-2 rounded-2xl bg-cream/60 p-3 text-sm font-semibold"><input type="checkbox" checked={voiceover} onChange={(e) => setVoiceover(e.target.checked)} /> Add AI voiceover with Bulbul</label>
             <p className="mt-2 text-[11px] leading-relaxed text-mocha/65">Storybook reels use original illustrated scenes, not real-person likenesses. You still approve before sharing.</p>
           </Card>
+          {video && video.status === 'ready' && <Card className="space-y-3"><div className="text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">Voiceover and dubbing</div>{!video.narration_url ? <div><p className="text-sm text-mocha">Add a narration first, then Content Studio can dub the reel into other Indian languages.</p><Button className="mt-3" variant="soft" onClick={addVoiceover} disabled={busy === 'voiceover'}>{busy === 'voiceover' ? 'Adding voiceover...' : 'Add AI voiceover'}</Button></div> : <><div className="flex items-center gap-2 text-sm font-semibold text-[#3F5B39]"><Check className="h-4 w-4" /> Voiceover added</div><audio controls src={video.narration_url} className="w-full" /><div className="text-xs font-semibold text-mocha">Dub into</div><div className="flex flex-wrap gap-1.5">{[['hi-IN','Hindi'],['en-IN','English'],['bn-IN','Bengali'],['ta-IN','Tamil'],['te-IN','Telugu'],['mr-IN','Marathi'],['gu-IN','Gujarati'],['kn-IN','Kannada'],['ml-IN','Malayalam'],['pa-IN','Punjabi'],['or-IN','Odia']].map(([code, label]) => <button type="button" key={code} onClick={() => toggleDubLang(code)} className={cx('rounded-full px-3 py-1.5 text-xs font-semibold', dubLangs.includes(code) ? 'bg-terracotta text-ivory' : 'bg-cream text-clay')}>{label}</button>)}</div><Button variant="soft" onClick={startDubbing} disabled={dubBusy || dubLangs.length === 0}>{dubBusy ? 'Starting dubbing...' : 'Dub with Content Studio'}</Button>{dubbing && <div className="rounded-2xl bg-cream/70 p-3 text-xs text-mocha"><div className="font-semibold">Dubbing: {dubbing.status} · {dubbing.progress || 0}%</div>{dubbing.error_message && <div className="mt-1 text-[#8A3D2B]">{dubbing.error_message}</div>}{(dubbing.exports || []).filter((item: any) => item.status === 'completed' && item.download_url).map((item: any) => <a key={item.id || `${item.target_language}-${item.export_type}`} className="mt-2 block font-semibold text-terracotta underline" href={item.download_url} target="_blank" rel="noreferrer">{item.target_language} · {item.export_type} download</a>)}</div>}</>}</Card>}
           <Card><div className="text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">Memory details</div><h2 className="mt-1 font-display text-2xl font-bold">{video?.title || update.title || 'A little moment'}</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-mocha">{video?.narrative || update.memory_narrative || update.text || 'Add a few words to your memory first.'}</p>{video?.duration_seconds && <div className="mt-3 text-xs text-mocha/60">{video.duration_seconds}s · silent film · 9:16</div>}</Card>
           {video?.reel_style === 'storybook' && (video.scenes || []).length > 0 && (
             <Card><div className="text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">Story scenes</div><div className="mt-3 space-y-2">{(video.scenes || []).map((scene: any) => <div key={scene.position} className="rounded-2xl bg-cream/60 p-3"><div className="text-[10px] font-bold uppercase tracking-wide text-clay">Scene {scene.position + 1} · {scene.duration}s</div><div className="mt-1 text-sm font-semibold">{scene.caption}</div><div className="mt-1 text-xs leading-relaxed text-mocha">{scene.visual}</div></div>)}</div></Card>

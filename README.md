@@ -87,6 +87,10 @@ A daughter in another city can share her morning mood. Her mother can see it and
 | Product | Where it is used | Implementation |
 |---|---|---|
 | **Sarvam 105B** | Daily mood questions, My Day prompt, mood caption, memory narrative, weekly question, monthly recap, birthday draft | `backend/app/integrations/sarvam.py` (`chat`, `chat_json`), prompts in `backend/app/services/ai_content.py`. The non-reasoning `sarvam-105b-conversations` variant is used for structured JSON calls so the reasoning budget cannot consume the final answer. |
+| **Token Factory** | Storybook scene planning | `SARVAM_STORY_MODEL` defaults to `glm5.3-flash`; storybook scene plans call the OpenAI-compatible `POST /v2/chat/completions` through the same Sarvam key. |
+| **Dictate** | Long My Day voice notes | Recordings over 28 seconds use a Dictate job (`POST /v2/dictate/jobs`, poll, read clean text) before falling back to Saaras chunks. |
+| **Document AI** | Import a letter, diary page or PDF as story source | `POST /doc-ai/v1/job/parse`, poll status, download the Markdown result. UI: My Day -> Import a letter or diary page. |
+| **Content Studio** | AI voiceover and dubbing | Bulbul adds narration to the reel; `POST /dubbing/jobs`, upload, start, live-status and export-status dub the narrated reel into Indian languages. UI: Reel Studio -> Voiceover and dubbing. |
 | **Sarvam Prism** | Deciding whether a mood is explicitly stated before any caption is written | `POST /v2/systemone` with a `choice` question over the 12 mood categories plus `none`. Low confidence or `none` returns `ambiguous=true` and the user chooses manually. |
 | **Saaras v4** | Voice notes for mood and My Day | `POST /speech-to-text` multipart, `mode=transcribe`. Longer clips are split with FFmpeg into <=25 second chunks and joined. |
 | **Bulbul** | Listen to stories, memory narratives, birthday messages | `POST /text-to-speech` with `bulbul:v3`, `shubh` speaker, mp3 output. Generated audio is stored as a media asset and served through a signed URL. |
@@ -401,7 +405,7 @@ See `docs/screenshots/` after running the app. The UI is intentionally mobile-fi
 ## Known limitations and sensible next steps
 
 - Password reset email needs SMTP credentials in production; without them, the token is only returned in debug mode.
-- Long voice notes are chunked at 25 seconds for the Saaras REST endpoint; very long recordings could use Sarvam Batch API for diarization/timestamps.
+- Long voice notes use Sarvam Dictate jobs first; Saaras chunking remains a fallback. Very long recordings still depend on the provider limits (Dictate supports up to 1 hour).
 - The in-process rate limiter and APScheduler are suitable for a single API instance. Use Redis/edge limiting and a dedicated scheduler for multi-replica production.
 - Video rendering is CPU-bound and runs in a worker; for a large family base use a queue (Celery/Arq/SQS) and horizontal workers.
 - S3 orphan cleanup is not automatic; add lifecycle rules or a periodic cleanup job.
