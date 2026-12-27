@@ -254,7 +254,7 @@ def generate_story_plan(
         data = get_sarvam().chat_json(
             system if attempt == 0 else system + " Your previous plan was invalid or unsafe. Return a safe, valid 3-5 scene plan.",
             user,
-            model=get_sarvam().settings.sarvam_chat_fast_model,
+            model=get_sarvam().settings.sarvam_story_model,
             max_tokens=1800,
             temperature=0.35,
         )
