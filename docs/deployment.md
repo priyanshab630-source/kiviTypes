@@ -69,3 +69,21 @@ The build environment has no hosting-provider credentials. Public deployment rem
 5. View the approved video from the second family account.
 6. Check weekly question, monthly recap, birthday, translation and Bulbul audio.
 7. Check browser console and backend logs for errors.
+
+## Optional storybook image/video providers
+
+The built-in storybook reel works without any image or video API. For richer AI-generated scenes, configure:
+
+```env
+IMAGE_API_BASE_URL=https://api.openai.com/v1
+IMAGE_API_KEY=...
+IMAGE_MODEL=...
+IMAGE_SIZE=1024x1536
+REPLICATE_API_TOKEN=...
+REPLICATE_VIDEO_VERSION=...
+REPLICATE_VIDEO_IMAGE_KEY=image
+REPLICATE_VIDEO_PROMPT_KEY=prompt
+REPLICATE_VIDEO_EXTRA_INPUT_JSON=
+```
+
+The image endpoint must be OpenAI-compatible (`POST /images/generations`). The video provider uses the Replicate predictions API with the exact model version you have access to. If either provider fails, the worker logs the error and falls back to the built-in illustration/FFmpeg animation. Check `GET /health` for `image_provider_configured` and `video_provider_configured`.

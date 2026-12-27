@@ -400,7 +400,11 @@ def generate_storybook_video(
             overlay = tmp / f"overlay_{index:03d}.png"
             _make_caption_overlay(overlay, str(scene.get("caption") or ""), date_label)
             seg = tmp / f"seg_{index + 1:03d}.mp4"
-            _segment_image(Path(str(scene["path"])), overlay, duration, seg, zoom=True)
+            clip = scene.get("clip")
+            if clip and Path(str(clip)).is_file():
+                _segment_video(Path(str(clip)), overlay, duration, seg)
+            else:
+                _segment_image(Path(str(scene["path"])), overlay, duration, seg, zoom=True)
             segments.append(seg)
 
         closing = tmp / "closing.png"

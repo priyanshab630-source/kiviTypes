@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.integrations.storage import get_storage
+from app.integrations.media_provider import MediaProviderError, generate_image, generate_video, image_generation_configured, video_generation_configured
 from app.integrations.storybook import render_storybook_scene
 from app.integrations.video import VideoGenerationError, generate_memory_video, generate_storybook_video
 from app.models.models import (
@@ -45,20 +46,39 @@ def _render_video(video: MemoryVideo, update: DailyUpdate, db: Session, tmp: Pat
         story_scenes: list[dict] = []
         for scene in scenes[:5]:
             image_path = tmp / f"scene_{scene.position:03d}.jpg"
-            render_storybook_scene(
-                scene.visual_description,
-                image_path,
-                width=settings.video_width,
-                height=settings.video_height,
-                index=scene.position,
-            )
-            story_scenes.append(
-                {
-                    "path": str(image_path),
-                    "caption": scene.caption or "",
-                    "duration": scene.duration_seconds or 4.0,
-                }
-            )
+            image_bytes: bytes | None = None
+            if image_generation_configured():
+                try:
+                    image_bytes = generate_image(scene.visual_description)
+                except MediaProviderError as exc:
+                    logger.warning("Image provider failed for scene %s; using built-in illustration: %s", scene.position, exc.message)
+            if image_bytes:
+                image_path.write_bytes(image_bytes)
+            else:
+                render_storybook_scene(
+                    scene.visual_description,
+                    image_path,
+                    width=settings.video_width,
+                    height=settings.video_height,
+                    index=scene.position,
+                )
+            clip_path: Path | None = None
+            if video_generation_configured() and image_bytes:
+                try:
+                    clip_bytes = generate_video(image_bytes, scene.visual_description, scene.duration_seconds or 4.0)
+                    if clip_bytes:
+                        clip_path = tmp / f"scene_{scene.position:03d}.mp4"
+                        clip_path.write_bytes(clip_bytes)
+                except MediaProviderError as exc:
+                    logger.warning("Video provider failed for scene %s; using image motion: %s", scene.position, exc.message)
+            item: dict = {
+                "path": str(image_path),
+                "caption": scene.caption or "",
+                "duration": scene.duration_seconds or 4.0,
+            }
+            if clip_path is not None:
+                item["clip"] = str(clip_path)
+            story_scenes.append(item)
         out_path = tmp / "storybook.mp4"
         duration = generate_storybook_video(
             out_path=out_path,

@@ -61,6 +61,19 @@ class Settings(BaseSettings):
     video_worker_interval_seconds: int = 5
 
     ffmpeg_binary: str | None = None
+    # Optional external media providers for storybook reels. When unset, DOR uses
+    # its built-in hand-painted illustration engine and FFmpeg animation.
+    image_api_base_url: str | None = None
+    image_api_key: str | None = None
+    image_model: str | None = None
+    image_size: str = "1024x1536"
+    image_timeout_seconds: float = 120.0
+    replicate_api_token: str | None = None
+    replicate_video_version: str | None = None
+    replicate_video_image_key: str = "image"
+    replicate_video_prompt_key: str = "prompt"
+    replicate_video_extra_input_json: str | None = None
+    video_timeout_seconds: float = 600.0
     video_width: int = 1080
     video_height: int = 1920
     video_fps: int = 30

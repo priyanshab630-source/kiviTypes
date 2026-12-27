@@ -16,6 +16,7 @@ from app.core.rate_limit import RateLimitMiddleware
 from app.db.seed import seed_mood_categories
 from app.db.session import SessionLocal, engine
 from app.integrations.sarvam import SarvamError, SarvamNotConfigured
+from app.integrations.media_provider import image_generation_configured, video_generation_configured
 from app.integrations.storage import StorageError
 from app.integrations.video import VideoGenerationError
 from app.workers.scheduler import run_cycle
@@ -111,6 +112,8 @@ def health():
         "time": datetime.now(timezone.utc).isoformat(),
         "database": "ok" if db_ok else "unavailable",
         "sarvam_configured": bool(settings.sarvam_api_key),
+        "image_provider_configured": image_generation_configured(),
+        "video_provider_configured": video_generation_configured(),
         "storage_backend": settings.storage_backend,
     }
 
