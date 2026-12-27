@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     sarvam_base_url: str = "https://api.sarvam.ai"
     sarvam_chat_model: str = "sarvam-105b"
     sarvam_chat_fast_model: str = "sarvam-105b-conversations"
+    sarvam_story_model: str = "glm5.3-flash"
     sarvam_stt_model: str = "saaras:v4"
     sarvam_tts_model: str = "bulbul:v3"
     sarvam_tts_speaker: str = "shubh"

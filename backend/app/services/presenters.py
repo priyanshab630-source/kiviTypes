@@ -12,6 +12,7 @@ from app.models.models import (
     Birthday,
     BirthdayWish,
     DailyUpdate,
+    DubbingJob,
     FamilyAnswer,
     FamilyCircle,
     FamilyMember,
@@ -226,6 +227,12 @@ def video_out(db: Session, video: MemoryVideo, viewer_id: str | None = None, inc
             url = storage.signed_url(video.storage_key)
         except Exception:
             url = None
+    narration_url = None
+    if getattr(video, "narration_storage_key", None):
+        try:
+            narration_url = storage.signed_url(video.narration_storage_key)
+        except Exception:
+            narration_url = None
     captions = db.scalars(
         select(MemoryCaption).where(MemoryCaption.update_id == video.update_id).order_by(MemoryCaption.position)
     ).all()
@@ -238,6 +245,9 @@ def video_out(db: Session, video: MemoryVideo, viewer_id: str | None = None, inc
         "family_id": video.family_circle_id,
         "status": video.status,
         "reel_style": getattr(video, "reel_style", "photo") or "photo",
+        "voiceover_enabled": bool(getattr(video, "voiceover_enabled", False)),
+        "narration_url": narration_url,
+        "narration_language": getattr(video, "narration_language", None),
         "video_url": url,
         "duration_seconds": video.duration_seconds,
         "title": video.title,
@@ -385,4 +395,19 @@ def media_out(asset: MediaAsset) -> dict[str, Any]:
         "duration_seconds": asset.duration_seconds,
         "url": signed_asset_url(asset),
         "created_at": asset.created_at.isoformat() if asset.created_at else None,
+    }
+
+
+def dubbing_out(job: DubbingJob) -> dict[str, Any]:
+    return {
+        "id": job.id,
+        "memory_video_id": job.memory_video_id,
+        "provider_job_id": job.provider_job_id,
+        "status": job.status,
+        "progress": job.progress,
+        "target_languages": job.target_languages or [],
+        "exports": job.exports or [],
+        "error_message": job.error_message,
+        "created_at": job.created_at.isoformat() if job.created_at else None,
+        "updated_at": job.updated_at.isoformat() if job.updated_at else None,
     }

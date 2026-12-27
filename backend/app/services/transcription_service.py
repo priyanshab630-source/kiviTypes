@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import subprocess
 import tempfile
 from pathlib import Path
@@ -14,6 +15,7 @@ from app.integrations.storage import get_storage
 from app.models.models import MediaAsset, User, VoiceTranscript
 from app.utils.media import extension_for, probe_duration
 
+logger = logging.getLogger("dor.transcription")
 storage = get_storage()
 
 
@@ -59,6 +61,23 @@ def transcribe_bytes(data: bytes, filename: str, content_type: str, language_cod
     sarvam = get_sarvam()
     try:
         if duration and duration > 28:
+            try:
+                dictated = sarvam.dictate_job(
+                    data,
+                    filename,
+                    content_type,
+                    language_code="auto" if language_code in ("unknown", "", None) else language_code,
+                )
+                if dictated.get("transcript"):
+                    return {
+                        "transcript": dictated["transcript"],
+                        "language_code": dictated.get("language_code") or language_code,
+                        "duration_seconds": duration,
+                        "chunks": 1,
+                        "provider": "dictate",
+                    }
+            except SarvamError as exc:
+                logger.warning("Dictate failed for long voice note; falling back to Saaras chunks: %s", exc)
             parts = _split_audio(data, suffix)
             if not parts:
                 raise HTTPException(status_code=422, detail="That audio file has no readable audio.")

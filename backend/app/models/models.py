@@ -177,6 +177,9 @@ class MemoryVideo(Base):
     status: Mapped[str] = mapped_column(String(20), default="queued", nullable=False)
     reel_style: Mapped[str] = mapped_column(String(20), default="photo", nullable=False)
     render_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    voiceover_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    narration_storage_key: Mapped[str | None] = mapped_column(String(600))
+    narration_language: Mapped[str | None] = mapped_column(String(20))
     storage_key: Mapped[str | None] = mapped_column(String(600))
     duration_seconds: Mapped[float | None] = mapped_column(Float)
     title: Mapped[str | None] = mapped_column(String(140))
@@ -418,3 +421,19 @@ class PasswordResetToken(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class DubbingJob(Base):
+    __tablename__ = "dubbing_jobs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    memory_video_id: Mapped[str] = mapped_column(ForeignKey("memory_videos.id", ondelete="CASCADE"), index=True, nullable=False)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    provider_job_id: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default="queued", nullable=False)
+    progress: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    target_languages: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    exports: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)

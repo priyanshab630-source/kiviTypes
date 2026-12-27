@@ -280,6 +280,30 @@ def _concat(segments: list[Path], out: Path, tmp: Path) -> None:
     )
 
 
+def _mux_narration(video_path: Path, audio_bytes: bytes, out_path: Path, tmp: Path) -> None:
+    audio = tmp / "narration.mp3"
+    audio.write_bytes(audio_bytes)
+    _run(
+        [
+            ffmpeg_binary(), "-y", "-i", str(video_path), "-i", str(audio),
+            "-filter_complex", "[1:a]apad[a]", "-map", "0:v", "-map", "[a]",
+            "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", str(out_path),
+        ],
+        timeout=180,
+    )
+
+
+def add_narration_to_video(video_bytes: bytes, audio_bytes: bytes) -> bytes:
+    """Mux narration audio into an existing MP4 without re-encoding the video."""
+    with tempfile.TemporaryDirectory(prefix="dor_mux_") as tmp_name:
+        tmp = Path(tmp_name)
+        src = tmp / "input.mp4"
+        src.write_bytes(video_bytes)
+        out = tmp / "narrated.mp4"
+        _mux_narration(src, audio_bytes, out, tmp)
+        return out.read_bytes()
+
+
 def _split_sentences(text: str) -> list[str]:
     parts = [p.strip() for p in re.split(r"(?<=[.!?।])\s+|\n+", text or "") if p.strip()]
     return parts or [text.strip()] if (text or "").strip() else []
@@ -307,8 +331,9 @@ def generate_memory_video(
     opening_text: str,
     closing_text: str,
     date_label: str,
+    narration_audio: bytes | None = None,
 ) -> float:
-    """Render a silent 15-30 second MP4. Media items need path, kind, caption."""
+    """Render a 15-30 second MP4, optionally with narration. Media items need path, kind, caption."""
     width, height = settings.video_width, settings.video_height
     visual_media = [m for m in media if m.get("kind") in ("image", "video") and Path(m["path"]).is_file()][:10]
     with tempfile.TemporaryDirectory(prefix="dor_video_") as tmp_name:
@@ -354,7 +379,12 @@ def generate_memory_video(
         segments.append(seg)
 
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        _concat(segments, out_path, tmp)
+        if narration_audio:
+            silent = tmp / "silent.mp4"
+            _concat(segments, silent, tmp)
+            _mux_narration(silent, narration_audio, out_path, tmp)
+        else:
+            _concat(segments, out_path, tmp)
     return _duration(out_path)
 
 
@@ -367,8 +397,9 @@ def generate_storybook_video(
     opening_text: str,
     closing_text: str,
     date_label: str,
+    narration_audio: bytes | None = None,
 ) -> float:
-    """Assemble 3-5 illustrated scenes into a silent 9:16 animated storybook reel."""
+    """Assemble 3-5 illustrated scenes into a 9:16 animated storybook reel."""
     visual_scenes = [s for s in scenes if Path(str(s.get("path", ""))).is_file()][:5]
     if not visual_scenes:
         raise VideoGenerationError("No storybook illustrations were available for this reel.")
@@ -414,7 +445,12 @@ def generate_storybook_video(
         segments.append(seg)
 
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        _concat(segments, out_path, tmp)
+        if narration_audio:
+            silent = tmp / "silent.mp4"
+            _concat(segments, silent, tmp)
+            _mux_narration(silent, narration_audio, out_path, tmp)
+        else:
+            _concat(segments, out_path, tmp)
     return _duration(out_path)
 
 

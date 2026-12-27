@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.integrations.storage import get_storage
 from app.integrations.media_provider import MediaProviderError, generate_image, generate_video, image_generation_configured, video_generation_configured
+from app.integrations.sarvam import SarvamError, get_sarvam
 from app.integrations.storybook import render_storybook_scene
 from app.integrations.video import VideoGenerationError, generate_memory_video, generate_storybook_video
 from app.models.models import (
@@ -22,6 +23,7 @@ from app.models.models import (
     MemoryScene,
     MemoryVideo,
     UpdateMedia,
+    UserProfile,
 )
 from app.utils.media import extension_for
 
@@ -36,7 +38,18 @@ def _date_label(update: DailyUpdate) -> str:
     return f"{day.day} {MONTHS[day.month - 1]} {day.year}"
 
 
-def _render_video(video: MemoryVideo, update: DailyUpdate, db: Session, tmp: Path) -> tuple[bytes, float]:
+def _render_video(video: MemoryVideo, update: DailyUpdate, db: Session, tmp: Path) -> tuple[bytes, float, bytes | None, str | None]:
+    narration_audio: bytes | None = None
+    narration_language: str | None = None
+    if video.voiceover_enabled:
+        profile = db.get(UserProfile, update.user_id)
+        narration_language = (profile.preferred_language if profile else "en-IN") or "en-IN"
+        narration_text = (video.narrative or update.memory_narrative or update.text_content or "").strip()
+        if narration_text:
+            try:
+                narration_audio = get_sarvam().tts(narration_text, narration_language)
+            except SarvamError as exc:
+                logger.warning("Voiceover failed for reel %s; continuing silent: %s", video.id, exc)
     if video.reel_style == "storybook":
         scenes = db.scalars(
             select(MemoryScene).where(MemoryScene.memory_video_id == video.id).order_by(MemoryScene.position)
@@ -88,8 +101,9 @@ def _render_video(video: MemoryVideo, update: DailyUpdate, db: Session, tmp: Pat
             opening_text=video.opening_text or "A little story from today",
             closing_text=video.closing_text or "Until the next little moment",
             date_label=_date_label(update),
+            narration_audio=narration_audio,
         )
-        return out_path.read_bytes(), duration
+        return out_path.read_bytes(), duration, narration_audio, narration_language
 
     rows = db.execute(
         select(UpdateMedia, MediaAsset)
@@ -119,8 +133,9 @@ def _render_video(video: MemoryVideo, update: DailyUpdate, db: Session, tmp: Pat
         opening_text=video.opening_text or "A little moment from today",
         closing_text=video.closing_text or "Until the next little moment",
         date_label=_date_label(update),
+        narration_audio=narration_audio,
     )
-    return out_path.read_bytes(), duration
+    return out_path.read_bytes(), duration, narration_audio, narration_language
 
 
 def process_video_job(video_id: str, db: Session | None = None) -> None:
@@ -140,11 +155,19 @@ def process_video_job(video_id: str, db: Session | None = None) -> None:
                 if update is None:
                     raise VideoGenerationError("The daily update for this memory no longer exists.")
                 with tempfile.TemporaryDirectory(prefix="dor_render_") as tmp_name:
-                    data, duration = _render_video(video, update, db, Path(tmp_name))
+                    data, duration, narration_audio, narration_language = _render_video(video, update, db, Path(tmp_name))
                 key = f"families/{video.family_circle_id}/memories/{video.id}/memory.mp4"
                 storage.save(key, data, "video/mp4")
                 video.storage_key = key
                 video.duration_seconds = duration
+                if narration_audio:
+                    narration_key = f"families/{video.family_circle_id}/memories/{video.id}/narration.mp3"
+                    storage.save(narration_key, narration_audio, "audio/mpeg")
+                    video.narration_storage_key = narration_key
+                    video.narration_language = narration_language
+                else:
+                    video.narration_storage_key = None
+                    video.narration_language = None
                 video.status = "ready"
                 video.error_message = None
                 db.commit()

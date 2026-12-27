@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
 import logging
 import re
 import time
+import zipfile
 from typing import Any
 
 import httpx
@@ -285,6 +287,79 @@ class SarvamClient:
         }
 
     # ---------- Bulbul: text to speech ----------
+    def dictate_job(self, data: bytes, filename: str, content_type: str, language_code: str = "auto") -> dict[str, Any]:
+        """Transcribe a long recording with Sarvam Dictate (up to 1 hour)."""
+        created = self._request(
+            "POST",
+            "/v2/dictate/jobs",
+            data={"language_code": language_code or "auto", "mode": "transcribe"},
+            files={"file": (filename, data, content_type)},
+        )
+        job_id = created.get("job_id")
+        if not job_id:
+            raise SarvamError("Dictate did not return a job id.")
+        deadline = time.monotonic() + 900
+        while time.monotonic() < deadline:
+            job = self._request("GET", f"/v2/dictate/jobs/{job_id}")
+            state = job.get("job_state") or job.get("status")
+            if state == "Completed":
+                result = job.get("result") or {}
+                output = result.get("output") if isinstance(result, dict) else None
+                text = ""
+                if isinstance(output, dict):
+                    text = output.get("text") or ""
+                if not text and isinstance(result, dict):
+                    text = result.get("text") or ""
+                return {
+                    "job_id": job_id,
+                    "transcript": (text or "").strip(),
+                    "language_code": (result.get("language_code") if isinstance(result, dict) else None) or language_code,
+                }
+            if state == "Failed":
+                error = job.get("error") or {}
+                raise SarvamError(f"Dictate job failed: {error.get('message') or error.get('code') or 'unknown error'}")
+            time.sleep(5)
+        raise SarvamError("Dictate job timed out.")
+
+    def parse_document(self, data: bytes, filename: str, content_type: str, language: str = "en-IN") -> dict[str, Any]:
+        """Parse a PDF/image with Sarvam Document AI and return Markdown text."""
+        created = self._request(
+            "POST",
+            "/doc-ai/v1/job/parse",
+            data={"language": language or "en-IN", "output_format": "md"},
+            files={"file": (filename, data, content_type)},
+        )
+        job_id = created.get("job_id")
+        if not job_id:
+            raise SarvamError("Document AI did not return a job id.")
+        deadline = time.monotonic() + 600
+        terminal = {"completed", "partially_completed", "failed", "rejected"}
+        state = ""
+        while time.monotonic() < deadline:
+            status = self._request("GET", f"/doc-ai/v1/job/{job_id}/status")
+            state = str(status.get("status") or "").lower()
+            if state in terminal:
+                break
+            time.sleep(5)
+        if state not in ("completed", "partially_completed"):
+            raise SarvamError(f"Document AI job ended with status: {state or 'timeout'}")
+        download = self._request("GET", f"/doc-ai/v1/job/{job_id}/download-url")
+        url = download.get("url") or download.get("download_url")
+        if not url:
+            raise SarvamError("Document AI did not return a download URL.")
+        with httpx.Client(timeout=self.settings.sarvam_timeout_seconds, follow_redirects=True) as client:
+            archive = client.get(url)
+            archive.raise_for_status()
+            content = archive.content
+        try:
+            with zipfile.ZipFile(io.BytesIO(content)) as zf:
+                names = [n for n in zf.namelist() if n.lower().endswith((".md", ".markdown", ".txt"))]
+                if names:
+                    return {"job_id": job_id, "text": "\n\n".join(zf.read(n).decode("utf-8", errors="replace") for n in names).strip(), "status": state}
+        except zipfile.BadZipFile:
+            pass
+        return {"job_id": job_id, "text": content.decode("utf-8", errors="replace").strip(), "status": state}
+
     def tts(self, text: str, language_code: str, speaker: str | None = None) -> bytes:
         text = text.strip()
         if not text:

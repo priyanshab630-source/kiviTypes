@@ -33,6 +33,7 @@ PostgreSQL is used in development, tests and production. Alembic migration: `bac
 | `memory_videos` | Render job and output | update_id, family_circle_id, user_id, status, storage_key, duration_seconds, title, narrative, opening_text, closing_text, error_message, approved_at |
 | `memory_captions` | Ordered captions | update_id, memory_video_id, position, text |
 | `memory_scenes` | Storybook scene plan | memory_video_id, position, visual_description, caption, duration_seconds, image_asset_id |
+| `dubbing_jobs` | Content Studio dubbing jobs | memory_video_id, user_id, provider_job_id, status, progress, target_languages, exports |
 | `translations` | Translation history | user_id, source_type, source_id, source_language_code, target_language_code, original_text, translated_text, model |
 | `monthly_memories` | Monthly recap cache | family_circle_id, year, month, title, summary_text, stats JSON, generated_by; unique family/year/month |
 

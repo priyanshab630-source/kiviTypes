@@ -143,15 +143,26 @@ class TranslateIn(BaseModel):
 class MemoryGenerateIn(BaseModel):
     update_id: str
     reel_style: Literal["photo", "storybook"] = "photo"
+    voiceover: bool = False
 
 
 class VideoGenerateIn(BaseModel):
     update_id: str
     reel_style: Literal["photo", "storybook"] = "photo"
+    voiceover: bool = False
 
 
 class VideoCaptionsIn(BaseModel):
     reel_style: Literal["photo", "storybook"] | None = None
+    voiceover: bool | None = None
+
+
+class VoiceoverIn(BaseModel):
+    language_code: str | None = Field(default=None, max_length=10)
+
+
+class DubIn(BaseModel):
+    target_languages: list[str] = Field(min_length=1, max_length=6)
     title: str | None = Field(default=None, max_length=140)
     opening_text: str | None = Field(default=None, max_length=280)
     closing_text: str | None = Field(default=None, max_length=280)
