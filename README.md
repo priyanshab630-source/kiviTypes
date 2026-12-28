@@ -6,10 +6,16 @@ DOR is a private family connection app for sharing ordinary moments, understandi
 
 A daughter in another city can share her morning mood. Her mother can see it and send a little heart. In the evening, a voice note and two photographs become a quiet 15-30 second silent memory film. Nobody needs a long conversation to feel included in each other's day.
 
+## Demo video
+
+[Watch the DOR demo on YouTube](https://www.youtube.com/watch?v=T_tKjFT25bg)
+
 ## Detailed documentation
 
 - [Architecture](docs/architecture.md)
 - [Database schema](docs/database-schema.md)
+- [Local development setup](#local-development)
+- [AWS free-tier deployment](docs/aws-free-tier-deployment.md)
 - [Deployment](docs/deployment.md)
 
 ## What is in this repository
