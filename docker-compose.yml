@@ -14,24 +14,6 @@ services:
       retries: 20
     restart: unless-stopped
 
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-dorminio}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-dorminio-secret}
-    volumes:
-      - dor_minio:/data
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    restart: unless-stopped
-
   backend:
     build:
       context: ./backend
@@ -39,23 +21,19 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-dor}:${POSTGRES_PASSWORD:-dor}@db:5432/${POSTGRES_DB:-dor}
-      STORAGE_BACKEND: s3
-      S3_ENDPOINT_URL: http://minio:9000
-      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
-      S3_BUCKET: ${S3_BUCKET:-dor-media}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-dorminio}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-dorminio-secret}
+      STORAGE_BACKEND: local
+      LOCAL_STORAGE_DIR: /data/dor_media
       PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
       ENABLE_INLINE_JOBS: "false"
       ENABLE_SCHEDULER: "false"
+    volumes:
+      - dor_media:/data/dor_media
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
     depends_on:
       db:
         condition: service_healthy
-      minio:
-        condition: service_started
     restart: unless-stopped
 
   video-worker:
@@ -65,13 +43,11 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-dor}:${POSTGRES_PASSWORD:-dor}@db:5432/${POSTGRES_DB:-dor}
-      STORAGE_BACKEND: s3
-      S3_ENDPOINT_URL: http://minio:9000
-      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
-      S3_BUCKET: ${S3_BUCKET:-dor-media}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-dorminio}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-dorminio-secret}
+      STORAGE_BACKEND: local
+      LOCAL_STORAGE_DIR: /data/dor_media
       ENABLE_INLINE_JOBS: "false"
+    volumes:
+      - dor_media:/data/dor_media
     command: python -m app.workers.video_worker
     depends_on:
       backend:
@@ -85,13 +61,11 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-dor}:${POSTGRES_PASSWORD:-dor}@db:5432/${POSTGRES_DB:-dor}
-      STORAGE_BACKEND: s3
-      S3_ENDPOINT_URL: http://minio:9000
-      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
-      S3_BUCKET: ${S3_BUCKET:-dor-media}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-dorminio}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-dorminio-secret}
+      STORAGE_BACKEND: local
+      LOCAL_STORAGE_DIR: /data/dor_media
       ENABLE_SCHEDULER: "false"
+    volumes:
+      - dor_media:/data/dor_media
     command: python -m app.workers.scheduler
     depends_on:
       backend:
@@ -113,4 +87,5 @@ services:
 
 volumes:
   dor_pgdata:
-  dor_minio:
+  dor_media:
+
