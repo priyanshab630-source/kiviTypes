@@ -99,6 +99,10 @@ A daughter in another city can share her morning mood. Her mother can see it and
 
 All calls use the `api-subscription-key` header from `SARVAM_API_KEY`. No key is committed. If the key is missing, AI endpoints return a clear 503 and the non-AI parts of DOR still work. Provider errors are surfaced with the provider status and message; they are never silently replaced by fake AI output. Mood questions and weekly questions have a small curated fallback only so the daily check-in does not disappear when the provider is down, and the response marks `generated_by: "fallback"`.
 
+## AWS free-tier deployment
+
+See [docs/aws-free-tier-deployment.md](docs/aws-free-tier-deployment.md) for the final hackathon deployment path: Amplify frontend + one EC2 free-tier instance with Docker Compose, local storage, Caddy HTTPS, worker and scheduler.
+
 ## Architecture
 
 ```mermaid
