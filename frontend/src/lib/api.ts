@@ -6,7 +6,7 @@ export function mediaUrl(value?: string | null) {
   if (value.startsWith('/')) return `${API_BASE}${value}`
   try {
     const parsed = new URL(value)
-    if (API_BASE && ['localhost', '127.0.0.1'].includes(parsed.hostname)) {
+    if (API_BASE && (['localhost', '127.0.0.1'].includes(parsed.hostname) || parsed.pathname.startsWith('/api/media/file/'))) {
       return `${API_BASE}${parsed.pathname}${parsed.search}`
     }
     if (window.location.protocol === 'https:' && parsed.protocol === 'http:') parsed.protocol = 'https:'
