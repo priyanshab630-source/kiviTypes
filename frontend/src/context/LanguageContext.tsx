@@ -29,6 +29,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [cache, setCache] = useState<Record<string, Record<string, string>>>(readCache)
   const pending = useRef<Set<string>>(new Set())
   const timer = useRef<number | undefined>(undefined)
+  const originalTexts = useRef<WeakMap<Text, string>>(new WeakMap())
+  const appliedTexts = useRef<WeakMap<Text, string>>(new WeakMap())
+  const applying = useRef(false)
 
   useEffect(() => {
     document.documentElement.lang = language
@@ -44,7 +47,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const translateBatch = useCallback(async (texts: string[], target: string) => {
     if (!getToken() || target === 'en-IN' || texts.length === 0) return
-    const response = await post('/api/ai/translate', { text: texts.join('\n'), target_language: target, source_language: 'en-IN', source_type: 'ui' })
+    const response = await post('/api/ai/translate-ui', { text: texts.join('\n'), target_language: target, source_language: 'en-IN' })
     const lines = String(response.translated_text || '').split('\n')
     if (lines.length !== texts.length) return
     setCache((current) => {
@@ -93,6 +96,72 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     const missing = CORE_KEYS.filter((key) => !cache[language]?.[key])
     if (missing.length) void translateBatch(missing, language).catch(() => {})
   }, [language, user?.id, cache, translateBatch])
+
+  useEffect(() => {
+    const root = document.getElementById('root')
+    if (!root) return
+    let scheduled: number | undefined
+
+    const translateDom = () => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+      const missing = new Set<string>()
+      applying.current = true
+      let node = walker.nextNode() as Text | null
+      while (node) {
+        const parent = node.parentElement
+        const tag = parent?.tagName?.toLowerCase() || ''
+        if (['script', 'style', 'textarea', 'input', 'code', 'pre', 'noscript'].includes(tag)) {
+          node = walker.nextNode() as Text | null
+          continue
+        }
+        let original = originalTexts.current.get(node)
+        const applied = appliedTexts.current.get(node)
+        if (original === undefined || (applied !== undefined && node.nodeValue !== applied)) {
+          original = node.nodeValue || ''
+          originalTexts.current.set(node, original)
+          appliedTexts.current.delete(node)
+        }
+        const trimmed = original.trim()
+        if (language === 'en-IN') {
+          if (applied !== undefined) { node.nodeValue = original; appliedTexts.current.delete(node) }
+          node = walker.nextNode() as Text | null
+          continue
+        }
+        if (trimmed.length < 2 || !/[A-Za-z]/.test(trimmed) || /^(https?:\/\/|www\.|\S+@\S+\.\S+$)/i.test(trimmed)) {
+          node = walker.nextNode() as Text | null
+          continue
+        }
+        const translated = cache[language]?.[trimmed]
+        if (translated) {
+          const leading = original.match(/^\s*/)?.[0] || ''
+          const trailing = original.match(/\s*$/)?.[0] || ''
+          const next = `${leading}${translated}${trailing}`
+          if (node.nodeValue !== next) node.nodeValue = next
+          appliedTexts.current.set(node, next)
+        } else {
+          missing.add(trimmed)
+          pending.current.add(trimmed)
+        }
+        node = walker.nextNode() as Text | null
+      }
+      applying.current = false
+      if (missing.size && !timer.current) {
+        timer.current = window.setTimeout(() => { timer.current = undefined; void flushPending(language) }, 180)
+      }
+    }
+
+    translateDom()
+    const observer = new MutationObserver(() => {
+      if (applying.current) return
+      window.clearTimeout(scheduled)
+      scheduled = window.setTimeout(translateDom, 250)
+    })
+    observer.observe(root, { childList: true, subtree: true })
+    return () => {
+      observer.disconnect()
+      if (scheduled) window.clearTimeout(scheduled)
+    }
+  }, [language, cache, flushPending])
 
   const setLanguage = useCallback(async (next: string) => {
     setLanguageState(next)

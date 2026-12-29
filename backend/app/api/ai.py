@@ -91,6 +91,18 @@ async def import_document(
     return {"filename": file.filename, "language": language, "text": parsed["text"], "job_id": parsed.get("job_id")}
 
 
+@router.post("/translate-ui")
+def translate_ui(payload: TranslateIn):
+    """Translate short UI text for the language switcher without storing user content."""
+    result = get_sarvam().translate(payload.text, payload.target_language, payload.source_language or "en-IN")
+    return {
+        "translated_text": result["translated_text"],
+        "source_language_code": result["source_language_code"],
+        "target_language_code": result["target_language_code"],
+        "model": result["model"],
+    }
+
+
 @router.post("/translate")
 def translate(payload: TranslateIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     result = get_sarvam().translate(payload.text, payload.target_language, payload.source_language or "auto")
