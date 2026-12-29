@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import io
+import os
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
+import pytest
 from PIL import Image, ImageDraw
 
 from app.db.session import SessionLocal
@@ -32,6 +34,7 @@ def _register(client, name: str) -> tuple[str, dict, str]:
     return payload["access_token"], payload["user"], email
 
 
+@pytest.mark.skipif(not os.getenv("SARVAM_API_KEY"), reason="SARVAM_API_KEY is not configured; real Sarvam journey test skipped.")
 def test_real_sarvam_family_journey(client):
     a_token, a_user, a_email = _register(client, "Priyansha")
     b_token, b_user, b_email = _register(client, "Maa")
