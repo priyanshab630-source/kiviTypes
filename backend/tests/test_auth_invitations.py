@@ -124,3 +124,32 @@ def test_session_is_capped_at_72_hours_and_old_token_is_rejected(client):
     )
     rejected = client.get("/api/auth/me", headers=_auth(old_token))
     assert rejected.status_code == 401
+
+
+def test_list_invitations_backfills_missing_join_code(client):
+    from app.db.session import SessionLocal
+    from app.models.models import FamilyInvitation
+
+    owner_token, _, _ = _register(client, "Backfill")
+    family = client.post(
+        "/api/families",
+        headers=_auth(owner_token),
+        json={"name": "Backfill Family"},
+    ).json()
+    invite = client.post(
+        f"/api/families/{family['id']}/invite",
+        headers=_auth(owner_token),
+        json={"expires_hours": 24},
+    ).json()
+    db = SessionLocal()
+    try:
+        row = db.get(FamilyInvitation, invite["id"])
+        row.join_code = None
+        db.commit()
+    finally:
+        db.close()
+
+    listed = client.get(f"/api/families/{family['id']}/invitations", headers=_auth(owner_token))
+    assert listed.status_code == 200, listed.text
+    item = next(x for x in listed.json()["items"] if x["id"] == invite["id"])
+    assert item["join_code"]

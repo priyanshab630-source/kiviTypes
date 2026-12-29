@@ -96,6 +96,13 @@ def _generate_join_code(db: Session) -> str:
     raise HTTPException(status_code=503, detail="Could not create a join code. Please try again.")
 
 
+def _ensure_join_code(db: Session, invitation: FamilyInvitation) -> bool:
+    if invitation.join_code:
+        return False
+    invitation.join_code = _generate_join_code(db)
+    return True
+
+
 def _normalize_join_code(value: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", (value or "").upper())
 
@@ -144,11 +151,17 @@ def create_invitation(
 
 def list_invitations(db: Session, user: User, family_id: str) -> list[FamilyInvitation]:
     require_admin(db, family_id, user.id)
-    return db.scalars(
+    rows = db.scalars(
         select(FamilyInvitation)
         .where(FamilyInvitation.family_circle_id == family_id)
         .order_by(FamilyInvitation.created_at.desc())
     ).all()
+    changed = False
+    for invitation in rows:
+        changed = _ensure_join_code(db, invitation) or changed
+    if changed:
+        db.commit()
+    return rows
 
 
 def revoke_invitation(db: Session, user: User, invitation_id: str) -> None:
