@@ -3,6 +3,8 @@ import { ArrowRight, Camera, Clock3, HeartHandshake, Mic, ShieldCheck, Smile, Sp
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
+import LanguageSelect from '../components/LanguageSelect'
 import { get, post, put } from '../lib/api'
 import { Button, Card, ErrorBox, Field, Logo, inputClass } from '../components/ui'
 
@@ -103,13 +105,14 @@ export function LandingPage() {
 }
 
 function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+  const { t } = useLanguage()
   return (
     <div className="min-h-screen bg-ivory px-4 py-8 text-cocoa">
       <div className="mx-auto max-w-md">
-        <Link to="/" className="inline-block"><Logo /></Link>
+        <div className="flex items-center justify-between"><Link to="/" className="inline-block"><Logo /></Link><LanguageSelect compact /></div>
         <Card className="mt-8 p-6 sm:p-8">
-          <h1 className="font-display text-3xl font-bold">{title}</h1>
-          <p className="mt-2 text-sm leading-relaxed text-mocha">{subtitle}</p>
+          <h1 className="font-display text-3xl font-bold">{t(title)}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-mocha">{t(subtitle)}</p>
           <div className="mt-6">{children}</div>
         </Card>
       </div>
@@ -119,6 +122,7 @@ function AuthShell({ title, subtitle, children }: { title: string; subtitle: str
 
 export function LoginPage() {
   const { login } = useAuth()
+  const { language, setLanguage } = useLanguage()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [email, setEmail] = useState('')
@@ -130,6 +134,7 @@ export function LoginPage() {
     setBusy(true); setError('')
     try {
       await login(email, password)
+      if (localStorage.getItem('dor_language_chosen')) await setLanguage(language)
       navigate(params.get('next') || '/app')
     } catch (err: any) { setError(err.message) } finally { setBusy(false) }
   }
@@ -148,6 +153,7 @@ export function LoginPage() {
 
 export function RegisterPage() {
   const { register } = useAuth()
+  const { language } = useLanguage()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [form, setForm] = useState({ display_name: '', email: '', password: '' })
@@ -155,7 +161,7 @@ export function RegisterPage() {
   const [busy, setBusy] = useState(false)
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); setBusy(true); setError('')
-    try { await register(form.email, form.password, form.display_name); navigate(params.get('next') || '/onboarding') } catch (err: any) { setError(err.message) } finally { setBusy(false) }
+    try { await register(form.email, form.password, form.display_name, language); navigate(params.get('next') || '/onboarding') } catch (err: any) { setError(err.message) } finally { setBusy(false) }
   }
   return (
     <AuthShell title="Begin your thread" subtitle="Create your private space, then invite the people who make home feel like home.">

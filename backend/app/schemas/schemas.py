@@ -15,6 +15,7 @@ class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=72)
     display_name: str = Field(min_length=1, max_length=80)
+    preferred_language: str | None = Field(default=None, max_length=10)
 
 
 class LoginIn(BaseModel):

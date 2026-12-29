@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterIn, db: Session = Depends(get_db)):
-    user, token = auth_service.register(db, email=str(payload.email), password=payload.password, display_name=payload.display_name)
+    user, token = auth_service.register(db, email=str(payload.email), password=payload.password, display_name=payload.display_name, preferred_language=payload.preferred_language)
     return {"access_token": token, "token_type": "bearer", "user": user_me(db, user)}
 
 

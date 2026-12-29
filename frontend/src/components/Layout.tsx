@@ -4,6 +4,8 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { get } from '../lib/api'
 import { Avatar, Logo, cx } from './ui'
+import LanguageSelect from './LanguageSelect'
+import { useLanguage } from '../context/LanguageContext'
 
 type NavItem = { to: string; label: string; icon: LucideIcon; center?: boolean }
 
@@ -27,6 +29,7 @@ const bottomNav: NavItem[] = [...nav, { to: '/family', label: 'Family', icon: Us
 
 export default function Layout() {
   const { user, family, families, familyId, selectFamily } = useAuth()
+  const { t } = useLanguage()
   const [unread, setUnread] = useState(0)
   const navigate = useNavigate()
 
@@ -69,7 +72,7 @@ export default function Layout() {
                   )
                 }
               >
-                <item.icon className="h-[18px] w-[18px]" /> {item.label}
+                <item.icon className="h-[18px] w-[18px]" /> {t(item.label)}
               </NavLink>
             ))}
             <div className="px-4 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.2em] text-mocha/45">More</div>
@@ -84,7 +87,7 @@ export default function Layout() {
                   )
                 }
               >
-                <item.icon className="h-[18px] w-[18px]" /> {item.label}
+                <item.icon className="h-[18px] w-[18px]" /> {t(item.label)}
               </NavLink>
             ))}
           </div>
@@ -128,6 +131,7 @@ export default function Layout() {
               </select>
             )}
             <div className="ml-auto flex items-center gap-1">
+              <LanguageSelect compact />
               <button onClick={() => navigate('/notifications')} className="relative rounded-full p-2.5 text-mocha hover:bg-cream" aria-label="Notifications">
                 <Bell className="h-5 w-5" />
                 {unread > 0 && <span className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-terracotta px-1 text-[9px] font-bold text-white">{unread > 9 ? '9+' : unread}</span>}

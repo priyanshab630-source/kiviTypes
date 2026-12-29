@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { Loader2, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { avatarColor, initials, mediaUrl } from '../lib/api'
+import { useLanguage } from '../context/LanguageContext'
 
 export function cx(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(' ')
@@ -29,6 +30,10 @@ export function Button({
   className,
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'soft' }) {
+  const { t } = useLanguage()
+  const translatedChildren = Array.isArray(children)
+    ? children.map((child) => typeof child === 'string' && child.trim() ? child.replace(child.trim(), t(child.trim())) : child)
+    : typeof children === 'string' ? t(children) : children
   const styles = {
     primary: 'bg-terracotta text-ivory hover:bg-clay shadow-soft disabled:opacity-50',
     secondary: 'border border-terracotta/30 bg-ivory text-cocoa hover:bg-cream',
@@ -44,7 +49,7 @@ export function Button({
       )}
       {...props}
     >
-      {children}
+      {translatedChildren}
     </button>
   )
 }
@@ -90,11 +95,12 @@ export function ErrorBox({ message }: { message?: string | null }) {
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  const { t } = useLanguage()
   return (
     <label className="block space-y-1.5">
-      <span className="text-sm font-semibold text-cocoa">{label}</span>
+      <span className="text-sm font-semibold text-cocoa">{t(label)}</span>
       {children}
-      {hint && <span className="block text-xs text-mocha/70">{hint}</span>}
+      {hint && <span className="block text-xs text-mocha/70">{t(hint)}</span>}
     </label>
   )
 }
@@ -103,12 +109,13 @@ export const inputClass =
   'w-full rounded-2xl border border-[#E2CEBC] bg-ivory/80 px-4 py-3 text-sm text-cocoa outline-none transition placeholder:text-mocha/45 focus:border-terracotta focus:ring-4 focus:ring-terracotta/10'
 
 export function PageTitle({ eyebrow, title, subtitle, action }: { eyebrow?: string; title: string; subtitle?: string; action?: ReactNode }) {
+  const { t } = useLanguage()
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow && <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.22em] text-terracotta">{eyebrow}</div>}
         <h1 className="font-display text-3xl font-bold tracking-tight text-cocoa sm:text-4xl">{title}</h1>
-        {subtitle && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-mocha">{subtitle}</p>}
+        {subtitle && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-mocha">{t(subtitle)}</p>}
       </div>
       {action}
     </div>

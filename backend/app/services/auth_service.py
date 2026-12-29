@@ -45,7 +45,7 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
-def register(db: Session, *, email: str, password: str, display_name: str) -> tuple[User, str]:
+def register(db: Session, *, email: str, password: str, display_name: str, preferred_language: str | None = None) -> tuple[User, str]:
     email = normalize_email(email)
     existing = db.scalar(select(User).where(User.email == email))
     if existing is not None:
@@ -53,7 +53,7 @@ def register(db: Session, *, email: str, password: str, display_name: str) -> tu
     user = User(email=email, password_hash=hash_password(password))
     db.add(user)
     db.flush()
-    db.add(UserProfile(user_id=user.id, display_name=display_name.strip()[:80]))
+    db.add(UserProfile(user_id=user.id, display_name=display_name.strip()[:80], preferred_language=(preferred_language if preferred_language and LANGUAGE_RE.match(preferred_language) else "en-IN")))
     db.commit()
     db.refresh(user)
     token, _, _ = create_access_token(user.id)

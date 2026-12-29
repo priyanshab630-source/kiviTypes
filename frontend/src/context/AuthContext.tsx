@@ -8,7 +8,7 @@ type AuthContextValue = {
   family: any | null
   loading: boolean
   login: (email: string, password: string) => Promise<void>
-  register: (email: string, password: string, displayName: string) => Promise<void>
+  register: (email: string, password: string, displayName: string, preferredLanguage?: string) => Promise<void>
   logout: () => Promise<void>
   refreshUser: () => Promise<any>
   refreshFamilies: () => Promise<any[]>
@@ -71,9 +71,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const register = useCallback(
-    async (email: string, password: string, displayName: string) => {
-      const result = await post('/api/auth/register', { email, password, display_name: displayName })
+    async (email: string, password: string, displayName: string, preferredLanguage?: string) => {
+      const result = await post('/api/auth/register', { email, password, display_name: displayName, preferred_language: preferredLanguage || localStorage.getItem('dor_language') || 'en-IN' })
       setToken(result.access_token)
+      if (preferredLanguage) localStorage.setItem('dor_language', preferredLanguage)
       setUser(result.user)
       setFamilies([])
       setFamilyId(null)
