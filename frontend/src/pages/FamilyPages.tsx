@@ -118,9 +118,13 @@ export function BirthdaysPage() {
           <div className="mt-1 grid grid-cols-7 gap-1">
             {Array.from({ length: firstDay }).map((_, index) => <div key={`blank-${index}`} />)}
             {Array.from({ length: daysInMonth }, (_, index) => index + 1).map((day) => (
-              <div key={day} className={cx('min-h-[76px] rounded-xl border p-1.5 text-left', isToday(day) ? 'border-terracotta bg-peach/50' : birthdaysByDay[day]?.length ? 'border-[#D8B9A4] bg-cream/70' : 'border-[#EAD9C8] bg-white/35')}>
-                <div className={cx('text-xs font-semibold', isToday(day) ? 'text-terracotta' : 'text-mocha/70')}>{day}</div>
-                {(birthdaysByDay[day] || []).map((item) => <div key={item.id} className="mt-1 truncate rounded-md bg-terracotta/10 px-1 py-0.5 text-[9px] font-semibold text-clay">{item.user.display_name}</div>)}
+              <div key={day} className={cx('min-h-[86px] rounded-xl border p-1.5 text-left', isToday(day) ? 'border-[#6F8F72] bg-[#EAF2E5]' : birthdaysByDay[day]?.length ? 'border-[#E7B4A5] bg-[#FBEAE5]' : 'border-[#EAD9C8] bg-white/35')}>
+                <div className="flex items-center justify-between gap-1">
+                  <span className={cx('text-xs font-semibold', isToday(day) ? 'text-[#3F5B39]' : 'text-mocha/70')}>{day}</span>
+                  {isToday(day) && <span className="text-[9px] font-bold uppercase tracking-wide text-[#3F5B39]">Today</span>}
+                </div>
+                {birthdaysByDay[day]?.length ? <div className="mt-1 flex items-center gap-1 text-[#B03A2E]"><Gift className="h-3 w-3" /><span className="text-[9px] font-bold">Birthday</span></div> : null}
+                {(birthdaysByDay[day] || []).map((item) => <div key={item.id} className="mt-1 truncate rounded-md bg-white/70 px-1 py-0.5 text-[9px] font-semibold text-[#8A3D2B]">{item.user.display_name}</div>)}
               </div>
             ))}
           </div>
@@ -128,7 +132,7 @@ export function BirthdaysPage() {
         <div className="space-y-4">
           <Card>
             <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">This month</div>
-            {loading ? <Spinner /> : monthItems.length === 0 ? <p className="mt-3 text-sm text-mocha">No birthdays this month. Use the arrows to look around.</p> : <div className="mt-3 space-y-2">{monthItems.map((item) => <div key={item.id} className={cx('rounded-2xl border p-3', item.is_today ? 'border-terracotta bg-peach/40' : 'border-[#EAD9C8] bg-cream/50')}><div className="flex items-center gap-3"><Avatar name={item.user.display_name} url={item.user.avatar_url} size="sm" /><div className="min-w-0 flex-1"><div className="truncate font-semibold">{item.user.display_name}{item.user.id === user?.id ? ' (you)' : ''}</div><div className="text-xs text-mocha">{item.is_today ? 'Today' : formatDate(item.next_birthday)} · turning {item.turning_age}</div>{item.note && <div className="mt-1 text-xs italic text-mocha/70">"{item.note}"</div>}</div></div></div>)}</div>}
+            {loading ? <Spinner /> : monthItems.length === 0 ? <p className="mt-3 text-sm text-mocha">No birthdays this month. Use the arrows to look around.</p> : <div className="mt-3 space-y-2">{monthItems.map((item) => <div key={item.id} className={cx('rounded-2xl border p-3', item.is_today ? 'border-terracotta bg-peach/40' : 'border-[#EAD9C8] bg-cream/50')}><div className="flex items-center gap-3"><Avatar name={item.user.display_name} url={item.user.avatar_url} size="sm" /><div className="min-w-0 flex-1"><div className="flex items-center gap-1.5"><Gift className="h-3.5 w-3.5 shrink-0 text-[#B03A2E]" /><div className="truncate font-semibold">{item.user.display_name}{item.user.id === user?.id ? ' (you)' : ''}</div></div><div className="text-xs text-mocha">{item.is_today ? 'Today' : formatDate(item.next_birthday)} · turning {item.turning_age}</div>{item.note && <div className="mt-1 text-xs italic text-mocha/70">"{item.note}"</div>}</div></div></div>)}</div>}
           </Card>
           <Card className="bg-cream/70"><p className="text-sm leading-relaxed text-mocha">Birthdays are visible to everyone in this family circle. डोर will also send a notification on the day.</p></Card>
         </div>
