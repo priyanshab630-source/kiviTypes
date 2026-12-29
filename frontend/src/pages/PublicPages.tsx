@@ -10,7 +10,7 @@ export function LandingPage() {
   const features = [
     { icon: Smile, title: 'Aaj Ka Mood', body: 'See how everyone is feeling today, in a gentle row of familiar faces - not a noisy status feed.' },
     { icon: Mic, title: 'My Day', body: 'Share a voice note, a photo, a few words. Ordinary moments are enough.' },
-    { icon: Sparkles, title: 'AI story reels', body: 'दोर turns approved moments into a quiet, vertical 15-30 second story reel.' },
+    { icon: Sparkles, title: 'AI story reels', body: 'डोर turns approved moments into a quiet, vertical 15-30 second story reel.' },
     { icon: Clock3, title: 'Time Machine', body: 'A private family archive with monthly recaps, birthdays and little stories.' },
   ]
   return (
@@ -34,12 +34,12 @@ export function LandingPage() {
               Connected by the <span className="text-terracotta">little things.</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-mocha sm:text-lg">
-              दोर is the invisible thread that keeps families close. Share an ordinary moment, see how someone is feeling, and keep the little memories before they slip away.
+              डोर is the invisible thread that keeps families close. Share an ordinary moment, see how someone is feeling, and keep the little memories before they slip away.
             </p>
             <div className="mt-4 font-display text-xl italic text-clay">Har doori se pare, ek dor.</div>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link to="/register"><Button className="px-7 py-3.5 text-base">Create your family circle <ArrowRight className="h-4 w-4" /></Button></Link>
-              <Link to="/login"><Button variant="secondary" className="px-6 py-3.5">I already have a दोर</Button></Link>
+              <Link to="/login"><Button variant="secondary" className="px-6 py-3.5">I already have a डोर</Button></Link>
             </div>
             <div className="mt-6 flex flex-wrap gap-4 text-xs text-mocha/75">
               <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5" /> Private circles only</span>
@@ -91,12 +91,12 @@ export function LandingPage() {
             <div className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E9B36C]">Built for real families</div>
             <h2 className="mt-3 font-display text-3xl font-bold leading-tight sm:text-5xl">You don't need a big conversation to feel close.</h2>
             <p className="mt-4 text-sm leading-relaxed text-ivory/75 sm:text-base">A daughter in another city shares her mood. Her mother sends a little heart. In the evening, a voice note and two photographs become a quiet memory film. Everyone is still part of the day.</p>
-            <Link to="/register" className="mt-7 inline-flex"><Button className="bg-ivory px-7 py-3.5 text-base text-cocoa hover:bg-peach">Start your family's दोर <ArrowRight className="h-4 w-4" /></Button></Link>
+            <Link to="/register" className="mt-7 inline-flex"><Button className="bg-ivory px-7 py-3.5 text-base text-cocoa hover:bg-peach">Start your family's डोर <ArrowRight className="h-4 w-4" /></Button></Link>
           </div>
         </div>
       </section>
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-8 text-xs text-mocha/70">
-        <Logo compact /><span>दोर - Connected by the little things.</span><span>Made with care for Indian families.</span>
+        <Logo compact /><span>डोर - Connected by the little things.</span><span>Made with care for Indian families.</span>
       </footer>
     </div>
   )
@@ -191,7 +191,7 @@ export function ResetPage() {
   const [params] = useSearchParams(); const navigate = useNavigate(); const [password, setPassword] = useState(''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [done, setDone] = useState(false)
   const submit = async (event: React.FormEvent) => { event.preventDefault(); setBusy(true); setError(''); try { await post('/api/auth/reset-password', { token: params.get('token') || '', new_password: password }); setDone(true) } catch (err: any) { setError(err.message) } finally { setBusy(false) } }
   return (
-    <AuthShell title="Choose a new password" subtitle="A fresh start for your दोर account.">
+    <AuthShell title="Choose a new password" subtitle="A fresh start for your डोर account.">
       {done ? <div className="space-y-4"><p className="text-sm text-mocha">Your password has been updated.</p><Button className="w-full py-3" onClick={() => navigate('/login')}>Sign in</Button></div> : <form onSubmit={submit} className="space-y-4"><ErrorBox message={error} /><Field label="New password"><input className={inputClass} type="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required /></Field><Button className="w-full py-3" disabled={busy}>{busy ? 'Updating...' : 'Update password'}</Button></form>}
     </AuthShell>
   )

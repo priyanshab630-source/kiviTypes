@@ -16,7 +16,7 @@ function safeNext(value: string | null) {
 function Protected() {
   const { user, loading } = useAuth()
   const location = useLocation()
-  if (loading) return <div className="min-h-screen bg-ivory"><Spinner label="Opening दोर..." /></div>
+  if (loading) return <div className="min-h-screen bg-ivory"><Spinner label="Opening डोर..." /></div>
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
   return <Outlet />
 }
@@ -24,7 +24,7 @@ function Protected() {
 function PublicOnly({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
   const location = useLocation()
-  if (loading) return <div className="min-h-screen bg-ivory"><Spinner label="Opening दोर..." /></div>
+  if (loading) return <div className="min-h-screen bg-ivory"><Spinner label="Opening डोर..." /></div>
   if (user) return <Navigate to={safeNext(new URLSearchParams(location.search).get('next'))} replace />
   return <>{children}</>
 }

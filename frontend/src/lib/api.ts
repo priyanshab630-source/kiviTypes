@@ -30,7 +30,7 @@ export async function api<T = any>(path: string, options: RequestInit = {}): Pro
   try {
     response = await fetch(`${API_BASE}${path}`, { ...options, headers })
   } catch {
-    throw new ApiError('दोर could not reach the server. Check your connection and try again.', 0)
+    throw new ApiError('डोर could not reach the server. Check your connection and try again.', 0)
   }
   if (response.status === 204) return undefined as T
   const contentType = response.headers.get('content-type') || ''
@@ -78,7 +78,7 @@ export function initials(name?: string | null) {
 export function avatarColor(name?: string | null) {
   const colors = ['#B45F3F', '#8E6C88', '#6F8F72', '#B5854A', '#7C6A9A', '#A35D62', '#4F7C82']
   let sum = 0
-  for (const ch of name || 'दोर') sum += ch.charCodeAt(0)
+  for (const ch of name || 'डोर') sum += ch.charCodeAt(0)
   return colors[sum % colors.length]
 }
 

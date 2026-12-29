@@ -107,7 +107,7 @@ export default function Layout() {
               <Logo compact />
             </button>
             <div className="hidden items-center gap-2 text-sm text-mocha lg:flex">
-              <span className="font-semibold text-cocoa">{family?.name || 'दोर'}</span>
+              <span className="font-semibold text-cocoa">{family?.name || 'डोर'}</span>
               <span className="text-mocha/40">/</span>
               <span>Connected by the little things</span>
             </div>

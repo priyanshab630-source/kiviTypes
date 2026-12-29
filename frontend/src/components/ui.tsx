@@ -11,12 +11,12 @@ export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-2">
       <div className="relative grid h-10 w-10 place-items-center rounded-2xl bg-terracotta text-ivory shadow-soft">
-        <span className="font-display text-xl font-bold">द</span>
+        <span className="font-display text-xl font-bold">ड</span>
         <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-ivory bg-[#E9B36C]" />
       </div>
       {!compact && (
         <div className="leading-none">
-          <div className="font-display text-2xl font-bold tracking-tight text-cocoa">दोर</div>
+          <div className="font-display text-2xl font-bold tracking-tight text-cocoa">डोर</div>
           <div className="text-[10px] uppercase tracking-[0.22em] text-mocha/70">little things</div>
         </div>
       )}
