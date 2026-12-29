@@ -34,8 +34,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const applying = useRef(false)
 
   useEffect(() => {
-    document.documentElement.lang = language
     localStorage.setItem('dor_language', language)
+    if (language === 'en-IN') document.documentElement.lang = 'en'
   }, [language])
 
   useEffect(() => {
@@ -105,6 +105,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     const translateDom = () => {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
       const missing = new Set<string>()
+      let appliedCount = 0
       applying.current = true
       let node = walker.nextNode() as Text | null
       while (node) {
@@ -138,6 +139,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
           const next = `${leading}${translated}${trailing}`
           if (node.nodeValue !== next) node.nodeValue = next
           appliedTexts.current.set(node, next)
+          appliedCount += 1
         } else {
           missing.add(trimmed)
           pending.current.add(trimmed)
@@ -145,6 +147,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         node = walker.nextNode() as Text | null
       }
       applying.current = false
+      if (language === 'en-IN') document.documentElement.lang = 'en'
+      else if (missing.size === 0 && appliedCount > 0) document.documentElement.lang = language
+      else document.documentElement.lang = 'en'
       if (missing.size && !timer.current) {
         timer.current = window.setTimeout(() => { timer.current = undefined; void flushPending(language) }, 180)
       }
