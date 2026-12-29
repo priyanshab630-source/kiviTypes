@@ -47,18 +47,40 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const translateBatch = useCallback(async (texts: string[], target: string) => {
     if (target === 'en-IN' || texts.length === 0) return
-    let response
-    try {
-      response = await post('/api/ai/translate-ui', { text: texts.join('\n'), target_language: target, source_language: 'en-IN' })
-    } catch {
-      if (!getToken()) return
-      response = await post('/api/ai/translate', { text: texts.join('\n'), target_language: target, source_language: 'en-IN', source_type: 'ui' })
+    const request = async (text: string) => {
+      try {
+        return await post('/api/ai/translate-ui', { text, target_language: target, source_language: 'en-IN' })
+      } catch {
+        if (!getToken()) throw new Error('not authenticated')
+        return await post('/api/ai/translate', { text, target_language: target, source_language: 'en-IN', source_type: 'ui' })
+      }
     }
-    const lines = String(response.translated_text || '').split('\n')
-    if (lines.length !== texts.length) return
+    const separator = '\n@@@DOR_SEP@@@\n'
+    let translated: string[] = []
+    try {
+      const response = await request(texts.join(separator))
+      translated = String(response.translated_text || '').split(separator)
+      if (translated.length !== texts.length) {
+        translated = String(response.translated_text || '').split('\n')
+      }
+    } catch {
+      translated = []
+    }
+    if (translated.length !== texts.length) {
+      translated = []
+      for (const text of texts) {
+        try {
+          const one = await request(text)
+          translated.push(String(one.translated_text || text))
+        } catch {
+          translated.push(text)
+        }
+      }
+    }
+    if (translated.length !== texts.length) return
     setCache((current) => {
       const next = { ...current, [target]: { ...(current[target] || {}) } }
-      texts.forEach((key, index) => { if (lines[index]?.trim()) next[target][key] = lines[index].trim() })
+      texts.forEach((key, index) => { if (translated[index]?.trim()) next[target][key] = translated[index].trim() })
       try { localStorage.setItem('dor_ui_translations', JSON.stringify(next)) } catch { /* cache is optional */ }
       return next
     })
