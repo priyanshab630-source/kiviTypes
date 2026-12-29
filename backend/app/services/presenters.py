@@ -121,6 +121,7 @@ def invitation_out(invitation, family: FamilyCircle) -> dict[str, Any]:
         "family_id": family.id,
         "family_name": family.name,
         "code": invitation.code,
+        "join_code": invitation.join_code,
         "link": f"/join/{invitation.code}",
         "invited_email": invitation.invited_email,
         "role": invitation.role,
