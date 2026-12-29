@@ -12,8 +12,76 @@ A daughter in another city can share her morning mood. Her mother can see it and
 
 ![DOR AI story reel workflow](docs/screenshots/workflow.png)
 
+## User guide
+
+A walk through the whole app, from signing up to a family watching an approved reel. It takes about 10 minutes with two accounts (use a normal and a private window).
+
+### 1. Create your account
+
+- Open the app and choose **Create account**: email, password (8+ characters) and display name. Or **Sign in** if you already have one.
+- Forgot your password? Use **Forgot password** on the login page and follow the reset link.
+- On first sign-in you land on onboarding: **create a family circle** (a name and an optional note) or **join one** if someone invited you.
+
+### 2. Set up your family circle
+
+- **Create circle** → you become the circle's admin.
+- Open **Family** (sidebar on desktop, bottom bar on mobile). In **Invite someone** leave the email blank or type one, pick a role, then press **Create invitation**.
+- Share either the **Invitation link** or the short **Join code** (8 characters such as `MQ9M-CSPC`) with the copy buttons.
+- The other person signs in (or registers), opens **Join a circle** on onboarding, pastes the link or types the code, presses **Review invitation**, then **Accept and join**.
+- Invitations expire after 7 days. An admin can revoke an invitation, promote a member or remove one; any member can leave the circle.
+
+### 3. Home — Aaj ka mood
+
+- Home shows the family mood row as status circles: a ring in the mood colour, the avatar or initials, the mood emoji, the name and the mood label.
+- Tap a circle to see that person's full mood, today's check-ins and their reactions. Send an emoji or a short supportive note.
+- Press **Share your mood** to check in yourself.
+
+### 4. Mood check-in — tap, text or voice
+
+- Pick one of the 12 mood cards, **or** type a few words and press **Understand my words**, **or** record a voice note:
+  **Record a voice note** → speak → **Stop** → the Saaras transcript appears → edit it if you want → **Approve transcript** → **Understand my words**.
+- Sarvam Prism decides whether the mood was clearly stated (otherwise you pick it yourself) and Sarvam 105B writes a one-line caption you can change.
+- Press **Confirm and share my mood**. Your family sees it until it expires (18 hours by default) or you set a new one. Older moods stay in your private history (**My mood history**).
+
+### 5. My Day
+
+- Open **My Day** (the centre button in the bottom bar). Add a small title, a few words and a category.
+- Attach photos or videos, and record a voice note (approve the transcript so the AI can use it).
+- Optional: **Import a letter or diary page** (Sarvam Document AI) to use an old letter as the source text.
+- Press **Share with my family** — only published moments appear in Stories.
+
+### 6. Reel Studio — turn a moment into a reel
+
+- After publishing, open the moment and go to **Studio** (or Reel Studio).
+- **Generate memory narrative** — Sarvam 105B writes the title, opening and closing lines, narrative and captions from only what you shared.
+- **Create memory video** — pick **Photo reel** or **Storybook reel** and wait for the preview.
+- **Edit words** and **Save and re-render** if you want changes; then **Approve and share with family**.
+- Optional: **Voiceover and dubbing** adds a Bulbul narration and dubs the reel into other Indian languages.
+- Until you approve, the reel stays private to you.
+
+### 7. Stories — the family feed
+
+- **Stories** lists published updates and approved reels from your circle.
+- On a story you can react, **Translate** it (text-lid + Mayura / Sarvam Translate, original kept beside the translation) and press **Listen** (Bulbul text-to-speech).
+
+### 8. The rest of the app
+
+- **One question** — a weekly Sarvam-generated family question; everyone answers in their own words and language.
+- **Time Machine** — the archive of kept moments with filters by member, category, month and year, plus **Monthly recaps**.
+- **Birthdays** — upcoming birthdays, an AI wish draft, and family wishes.
+- **Notifications** — gentle little hellos and reminders.
+- **Settings** — profile picture (**Change profile picture**), display name, preferred language, timezone, birthday, bio, mood reminder windows, and account deletion.
+
+### Quick tips
+
+- Voice notes need microphone permission, and browsers only allow the microphone on `https://` or `http://localhost`.
+- Join codes are not case-sensitive; dashes and spaces are ignored.
+- If the app says **Sarvam AI is not configured**, set `SARVAM_API_KEY` in `.env` and restart the API.
+- If uploaded images do not load, check `PUBLIC_API_URL` in `.env` — it must be the address your browser uses to reach the API.
+
 ## Detailed documentation
 
+- [User guide](#user-guide)
 - [Architecture](docs/architecture.md)
 - [Database schema](docs/database-schema.md)
 - [Local development setup](#local-development)
@@ -413,6 +481,34 @@ See `docs/screenshots/` after running the app. The UI is intentionally mobile-fi
 - Mood publication requires confirmation. AI interpretation never publishes by itself.
 - No mental-health diagnosis. No emotion inference from photos, voice tone or passive activity.
 - User can delete an update, a mood, media or the whole account.
+
+## Future goals
+
+### User-narrated story reels
+
+Today a memory reel is silent: text cards, illustrations or photos cut together by FFmpeg. The goal is a reel the user narrates themselves — they record a voice note, and the reel in the **Stories** section is rendered with their own voice as the soundtrack, over a cinematic 9:16 scene with the caption text overlaid.
+
+Example of the target output — a vertical 9:16 clip (720×1280, about 7 seconds) with an overlaid line and the user's narration audio:
+
+[![Example of a user-narrated reel](docs/screenshots/narrated-reel-goal.jpg)](docs/screenshots/narrated-reel-goal.mp4)
+
+[Watch the example reel (mp4)](docs/screenshots/narrated-reel-goal.mp4)
+
+What it needs:
+
+- Store the user's narration (the approved voice note) as the reel's audio track instead of rendering a silent video.
+- Sarvam 105B writes the caption line from the approved words; Saaras v4 transcribes the narration; Bulbul can read it aloud for family members who prefer to listen.
+- The scene backdrop can come from the existing storybook illustration engine or an optional external image/video provider.
+- The same privacy rule as today: the reel stays private until the user approves it.
+
+### Smaller goals
+
+- Hindi and other Indian-language UI labels across the app, not only in the AI content.
+- A real-time voice conversation mode (Saaras v4 in, Sarvam 105B in the middle, Bulbul out).
+- Shared family albums and a yearly "year in little moments" recap.
+- Web push notifications for the gentle hellos.
+- End-to-end encrypted media for the private family circle.
+- Offline drafts for My Day on mobile.
 
 ## Known limitations and sensible next steps
 
