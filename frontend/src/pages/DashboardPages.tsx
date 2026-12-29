@@ -67,7 +67,7 @@ export function DashboardPage() {
       {family && family.member_count < 2 && (
         <Link to="/family" className="flex items-center gap-3 rounded-3xl border border-[#D8B9A4] bg-gradient-to-r from-[#FFF3E4] to-[#F7DCC7] p-4 shadow-soft transition hover:-translate-y-0.5">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/70 text-terracotta"><Users className="h-5 w-5" /></span>
-          <span className="min-w-0 flex-1"><span className="block font-display text-xl font-bold">Invite your family to DOR</span><span className="mt-0.5 block text-xs text-mocha">They need the invite link once. After that, everyone's moods and little moments appear here.</span></span>
+          <span className="min-w-0 flex-1"><span className="block font-display text-xl font-bold">Invite your family to दोर</span><span className="mt-0.5 block text-xs text-mocha">They need the invite link once. After that, everyone's moods and little moments appear here.</span></span>
           <ChevronRight className="h-4 w-4 shrink-0 text-terracotta" />
         </Link>
       )}
@@ -98,7 +98,7 @@ export function DashboardPage() {
           </div>
         </Card>
         <Card className="flex flex-col justify-between bg-[#3D2A1E] text-ivory">
-          <div><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#E9B36C]">My Day</div><h2 className="mt-2 font-display text-3xl font-bold leading-tight">What was one little moment from today?</h2><p className="mt-2 text-sm leading-relaxed text-ivory/70">A photo, a voice note, or a single line. DOR can turn it into a quiet story reel.</p></div>
+          <div><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#E9B36C]">My Day</div><h2 className="mt-2 font-display text-3xl font-bold leading-tight">What was one little moment from today?</h2><p className="mt-2 text-sm leading-relaxed text-ivory/70">A photo, a voice note, or a single line. दोर can turn it into a quiet story reel.</p></div>
           <Link to="/share" className="mt-6 inline-flex"><Button className="bg-ivory text-cocoa hover:bg-peach"><Plus className="h-4 w-4" /> Share a little moment</Button></Link>
         </Card>
       </div>
@@ -192,7 +192,7 @@ export function MoodPage() {
         </Card>
         <div className="space-y-4">
           <Card><div className="text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">Your check-in</div><div className="mt-4 flex items-center gap-3">{selected ? <span className="text-4xl">{categories.find((m) => m.code === selected)?.emoji}</span> : <span className="grid h-14 w-14 place-items-center rounded-full bg-cream text-2xl">?</span>}<div><div className="font-display text-2xl font-bold">{selected ? categories.find((m) => m.code === selected)?.label : 'Choose a mood'}</div><div className="text-xs text-mocha">{families.length} family circle{families.length === 1 ? '' : 's'} available · sharing with {families.find((f) => f.id === familyId)?.name}</div></div></div><div className="mt-4"><label className="text-sm font-semibold">A short caption (optional)</label><input className={inputClass + ' mt-1'} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="One line your family will understand." maxLength={280} /></div><Button className="mt-4 w-full py-3" disabled={!selected || busy === 'confirm'} onClick={confirm}>{busy === 'confirm' ? 'Sharing...' : 'Confirm and share my mood'}</Button><p className="mt-2 text-center text-[11px] text-mocha/65">Only your accepted family circle will see this. You can remove it anytime.</p></Card>
-          <Card className="bg-cream/70"><div className="text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">A gentle note</div><p className="mt-2 text-sm leading-relaxed text-mocha">DOR does not diagnose or guess feelings. If your words are unclear, it will ask you to pick your own mood. Skipping a check-in is always okay.</p></Card>
+          <Card className="bg-cream/70"><div className="text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">A gentle note</div><p className="mt-2 text-sm leading-relaxed text-mocha">दोर does not diagnose or guess feelings. If your words are unclear, it will ask you to pick your own mood. Skipping a check-in is always okay.</p></Card>
         </div>
       </div>
     </div>
