@@ -2,7 +2,7 @@ import { Bookmark, BookmarkCheck, Headphones, Languages, MessageCircleHeart, Spa
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { api, post, REACTION_EMOJIS, timeAgo } from '../lib/api'
+import { api, mediaUrl, post, REACTION_EMOJIS, timeAgo } from '../lib/api'
 import { Avatar, Button, Card, cx } from './ui'
 
 export default function UpdateCard({ update, onChange, compact = false }: { update: any; onChange?: () => void; compact?: boolean }) {
@@ -107,11 +107,11 @@ export default function UpdateCard({ update, onChange, compact = false }: { upda
         <div className={cx('grid gap-1.5 px-5 pb-4', media.length === 1 ? 'grid-cols-1' : media.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3')}>
           {media.map((item: any) => (
             <div key={item.id} className="group relative overflow-hidden rounded-2xl bg-cream">
-              {item.kind === 'image' && <img src={item.url} alt={item.caption || 'Family photo'} className="h-44 w-full object-cover transition duration-500 group-hover:scale-[1.03] sm:h-52" loading="lazy" />}
-              {item.kind === 'video' && <video src={item.url} controls playsInline className="h-52 w-full bg-black object-cover" />}
+              {item.kind === 'image' && <img src={mediaUrl(item.url)} alt={item.caption || 'Family photo'} className="h-44 w-full object-cover transition duration-500 group-hover:scale-[1.03] sm:h-52" loading="lazy" />}
+              {item.kind === 'video' && <video src={mediaUrl(item.url)} controls playsInline className="h-52 w-full bg-black object-cover" />}
               {item.kind === 'audio' && (
                 <div className="p-3">
-                  <audio src={item.url} controls className="w-full" />
+                  <audio src={mediaUrl(item.url)} controls className="w-full" />
                   {item.transcript?.transcript && <p className="mt-2 line-clamp-2 text-xs italic text-mocha">"{item.transcript.transcript}"</p>}
                 </div>
               )}
@@ -125,7 +125,7 @@ export default function UpdateCard({ update, onChange, compact = false }: { upda
         <div className="px-5 pb-4">
           {video.status === 'ready' && video.video_url ? (
             <div className="overflow-hidden rounded-3xl bg-[#24160F] shadow-warm">
-              <video src={video.video_url} controls playsInline className="mx-auto max-h-[560px] w-full object-contain" />
+              <video src={mediaUrl(video.video_url)} controls playsInline className="mx-auto max-h-[560px] w-full object-contain" />
               <div className="flex flex-wrap items-center justify-between gap-2 bg-[#2F1D14] px-4 py-3 text-xs text-[#F6E8DB]">
                 <span className="inline-flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5 text-[#E9B36C]" /> {video.is_approved || !update.is_mine ? 'Shared family memory' : 'Private preview - only you can see it'}</span>
                 {video.can_edit && <Link to={`/studio/${update.id}`} className="font-semibold text-[#E9B36C] hover:underline">Open studio</Link>}
@@ -166,7 +166,7 @@ export default function UpdateCard({ update, onChange, compact = false }: { upda
           </Button>
         </div>
       </div>
-      {audioUrl && <div className="px-5 pb-4"><audio src={audioUrl} controls autoPlay className="w-full" /></div>}
+      {audioUrl && <div className="px-5 pb-4"><audio src={mediaUrl(audioUrl)} controls autoPlay className="w-full" /></div>}
       {error && <div className="px-5 pb-4 text-xs text-[#9A3F2B]">{error}</div>}
       {onChange && null}
     </Card>

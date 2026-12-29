@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { Loader2, X } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { avatarColor, initials } from '../lib/api'
+import { avatarColor, initials, mediaUrl } from '../lib/api'
 
 export function cx(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(' ')
@@ -58,7 +58,7 @@ export function Avatar({ name, url, size = 'md', moodEmoji }: { name?: string; u
   return (
     <div className="relative inline-flex shrink-0">
       {url ? (
-        <img src={url} alt={name || 'Family member'} className={cx(sizes[size], 'rounded-full object-cover ring-2 ring-white shadow-soft')} />
+        <img src={mediaUrl(url)} alt={name || 'Family member'} className={cx(sizes[size], 'rounded-full object-cover ring-2 ring-white shadow-soft')} />
       ) : (
         <div
           className={cx(sizes[size], 'grid place-items-center rounded-full font-bold text-white ring-2 ring-white shadow-soft')}

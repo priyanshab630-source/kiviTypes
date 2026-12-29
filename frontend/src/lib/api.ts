@@ -1,5 +1,21 @@
 export const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 
+export function mediaUrl(value?: string | null) {
+  if (!value) return ''
+  if (value.startsWith('blob:') || value.startsWith('data:')) return value
+  if (value.startsWith('/')) return `${API_BASE}${value}`
+  try {
+    const parsed = new URL(value)
+    if (API_BASE && ['localhost', '127.0.0.1'].includes(parsed.hostname)) {
+      return `${API_BASE}${parsed.pathname}${parsed.search}`
+    }
+    if (window.location.protocol === 'https:' && parsed.protocol === 'http:') parsed.protocol = 'https:'
+    return parsed.toString()
+  } catch {
+    return value
+  }
+}
+
 export class ApiError extends Error {
   status: number
   detail: any
