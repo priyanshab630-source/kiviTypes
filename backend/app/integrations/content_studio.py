@@ -80,13 +80,37 @@ def get_dubbing_status(job_id: str) -> dict[str, Any]:
             if live.status_code >= 400:
                 raise ContentStudioError(f"Content Studio status failed ({live.status_code}): {live.text[:300]}", live.status_code)
             live_data = live.json().get("data") or {}
+            live_status = str(live_data.get("status") or "queued")
             exports_data: list[dict[str, Any]] = []
-            if str(live_data.get("status") or "") in ("completed", "partial_failure"):
+            if live_status in ("completed", "partial_failure"):
                 exp = client.get(f"{BASE}/jobs/{job_id}/export-status", headers=headers, params={"limit": 100})
                 if exp.status_code < 400:
                     exports_data = exp.json().get("data", {}).get("exports") or []
+                completed_video = any(
+                    e.get("status") == "completed" and e.get("export_type") == "video" and e.get("download_url")
+                    for e in exports_data
+                )
+                if not completed_video:
+                    pending = any(e.get("status") in ("queued", "in_progress", "pending") for e in exports_data)
+                    if not pending and exports_data:
+                        return {
+                            "status": "failed",
+                            "progress": int(live_data.get("progress") or 0),
+                            "current_step": "export",
+                            "current_step_label": "Dubbed export failed",
+                            "error_message": "Content Studio could not produce the dubbed video export.",
+                            "exports": exports_data,
+                        }
+                    return {
+                        "status": "in_progress",
+                        "progress": max(1, min(99, int(live_data.get("progress") or 99))),
+                        "current_step": "export",
+                        "current_step_label": "Rendering dubbed video",
+                        "error_message": None,
+                        "exports": exports_data,
+                    }
             return {
-                "status": live_data.get("status") or "queued",
+                "status": live_status,
                 "progress": int(live_data.get("progress") or 0),
                 "current_step": live_data.get("current_step"),
                 "current_step_label": live_data.get("current_step_label"),

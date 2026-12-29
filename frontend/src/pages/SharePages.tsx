@@ -96,10 +96,13 @@ export function StudioPanel({ updateId }: { updateId: string }) {
   }, [video?.id, video?.status])
 
   useEffect(() => {
-    if (!dubbing || !['queued', 'in_progress'].includes(dubbing.status)) return
-    const timer = window.setInterval(async () => { try { const latest = await get(`/api/ai/dubbing/${dubbing.id}`); setDubbing(latest); if (!['queued', 'in_progress'].includes(latest.status)) window.clearInterval(timer) } catch { /* keep polling */ } }, 3000)
+    if (!dubbing) return
+    const hasCompletedVideo = (dubbing.exports || []).some((item: any) => item.status === 'completed' && item.export_type === 'video' && item.download_url)
+    const waitingForExport = dubbing.status === 'completed' && !hasCompletedVideo
+    if (!['queued', 'in_progress'].includes(dubbing.status) && !waitingForExport) return
+    const timer = window.setInterval(async () => { try { const latest = await get(`/api/ai/dubbing/${dubbing.id}`); setDubbing(latest); const ready = (latest.exports || []).some((item: any) => item.status === 'completed' && item.export_type === 'video' && item.download_url); if (!['queued', 'in_progress'].includes(latest.status) && (latest.status !== 'completed' || ready)) window.clearInterval(timer) } catch { /* keep polling */ } }, 3000)
     return () => window.clearInterval(timer)
-  }, [dubbing?.id, dubbing?.status])
+  }, [dubbing?.id, dubbing?.status, dubbing?.exports])
 
   const addVoiceover = async () => {
     if (!video) return; setBusy('voiceover'); setError('')
