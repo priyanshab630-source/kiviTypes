@@ -112,6 +112,7 @@ class FamilyInvitation(Base):
     family_circle_id: Mapped[str] = mapped_column(ForeignKey("family_circles.id", ondelete="CASCADE"), index=True, nullable=False)
     invited_by_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     code: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    join_code: Mapped[str | None] = mapped_column(String(16), unique=True, index=True)
     invited_email: Mapped[str | None] = mapped_column(String(320))
     role: Mapped[str] = mapped_column(String(20), default="member", nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

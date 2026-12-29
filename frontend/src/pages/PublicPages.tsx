@@ -197,6 +197,11 @@ export function ResetPage() {
   )
 }
 
+function inviteToken(value: string) {
+  const match = value.trim().match(/\/join\/([^/?#\s]+)/)
+  return match ? decodeURIComponent(match[1]) : value.trim()
+}
+
 export function OnboardingPage() {
   const { refreshFamilies, selectFamily, refreshUser } = useAuth(); const navigate = useNavigate()
   const [name, setName] = useState(''); const [description, setDescription] = useState(''); const [code, setCode] = useState(''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false)
@@ -207,7 +212,7 @@ export function OnboardingPage() {
   return (
     <div className="min-h-screen bg-ivory px-4 py-8 text-cocoa"><div className="mx-auto max-w-3xl"><Logo /><div className="mt-8 grid gap-5 md:grid-cols-2">
       <Card><div className="text-[11px] font-bold uppercase tracking-[0.2em] text-terracotta">A new circle</div><h1 className="mt-2 font-display text-3xl font-bold">Create your family circle</h1><p className="mt-2 text-sm leading-relaxed text-mocha">Give it a name only your people would understand. You can invite everyone next.</p><form onSubmit={create} className="mt-5 space-y-4"><ErrorBox message={error} /><Field label="Family name"><input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="Our little world" required /></Field><Field label="A small note (optional)"><input className={inputClass} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="The people who make home, home." /></Field><Button className="w-full py-3" disabled={busy}>{busy ? 'Creating...' : 'Create circle'}</Button></form></Card>
-      <Card><div className="text-[11px] font-bold uppercase tracking-[0.2em] text-terracotta">Already invited</div><h2 className="mt-2 font-display text-3xl font-bold">Join a circle</h2><p className="mt-2 text-sm leading-relaxed text-mocha">Paste the invitation code you received. You will be able to accept it explicitly.</p><div className="mt-5 space-y-4"><Field label="Invitation code"><input className={inputClass} value={code} onChange={(e) => setCode(e.target.value)} placeholder="Paste code" /></Field><Button variant="secondary" className="w-full py-3" disabled={!code.trim()} onClick={() => navigate(`/join/${encodeURIComponent(code.trim())}`)}>Review invitation</Button></div></Card>
+      <Card><div className="text-[11px] font-bold uppercase tracking-[0.2em] text-terracotta">Already invited</div><h2 className="mt-2 font-display text-3xl font-bold">Join a circle</h2><p className="mt-2 text-sm leading-relaxed text-mocha">Paste the invitation code you received. You will be able to accept it explicitly.</p><div className="mt-5 space-y-4"><Field label="Invitation link or code" hint="Paste the full link or type the 8-character join code."><input className={inputClass} value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABCD-2345 or https://.../join/..." /></Field><Button variant="secondary" className="w-full py-3" disabled={!code.trim()} onClick={() => navigate(`/join/${encodeURIComponent(inviteToken(code))}`)}>Review invitation</Button></div></Card>
     </div></div></div>
   )
 }

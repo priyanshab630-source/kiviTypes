@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -82,6 +83,37 @@ def update_family(db: Session, user: User, family_id: str, *, name: str | None, 
     return family
 
 
+JOIN_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+JOIN_CODE_LENGTH = 8
+
+
+def _generate_join_code(db: Session) -> str:
+    for _ in range(20):
+        code = "".join(secrets.choice(JOIN_CODE_ALPHABET) for _ in range(JOIN_CODE_LENGTH))
+        taken = db.scalar(select(FamilyInvitation.id).where(FamilyInvitation.join_code == code))
+        if taken is None:
+            return code
+    raise HTTPException(status_code=503, detail="Could not create a join code. Please try again.")
+
+
+def _normalize_join_code(value: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", (value or "").upper())
+
+
+def find_invitation(db: Session, token: str) -> FamilyInvitation | None:
+    """Look an invitation up by its long link code or by its short join code."""
+    token = (token or "").strip()
+    if not token:
+        return None
+    invitation = db.scalar(select(FamilyInvitation).where(FamilyInvitation.code == token))
+    if invitation is not None:
+        return invitation
+    normalized = _normalize_join_code(token)
+    if not normalized:
+        return None
+    return db.scalar(select(FamilyInvitation).where(FamilyInvitation.join_code == normalized))
+
+
 def create_invitation(
     db: Session,
     user: User,
@@ -99,6 +131,7 @@ def create_invitation(
         family_circle_id=family.id,
         invited_by_id=user.id,
         code=secrets.token_urlsafe(24),
+        join_code=_generate_join_code(db),
         invited_email=(email or "").strip().lower() or None,
         role=role,
         expires_at=now + timedelta(hours=expires_hours),
@@ -130,7 +163,7 @@ def revoke_invitation(db: Session, user: User, invitation_id: str) -> None:
 
 
 def invitation_preview(db: Session, code: str) -> dict:
-    invitation = db.scalar(select(FamilyInvitation).where(FamilyInvitation.code == code))
+    invitation = find_invitation(db, code)
     if invitation is None:
         raise HTTPException(status_code=404, detail="Invitation not found.")
     family = db.get(FamilyCircle, invitation.family_circle_id)
@@ -153,7 +186,7 @@ def invitation_preview(db: Session, code: str) -> dict:
 
 
 def accept_invitation(db: Session, user: User, code: str) -> FamilyCircle:
-    invitation = db.scalar(select(FamilyInvitation).where(FamilyInvitation.code == code))
+    invitation = find_invitation(db, code)
     if invitation is None:
         raise HTTPException(status_code=404, detail="Invitation not found.")
     now = datetime.now(timezone.utc)
