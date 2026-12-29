@@ -1,4 +1,4 @@
-# DOR
+# डोर (DOR)
 
 **Connected by the little things.**
 
@@ -6,11 +6,22 @@ DOR is a private family connection app for sharing ordinary moments, understandi
 
 A daughter in another city can share her morning mood. Her mother can see it and send a little heart. In the evening, a voice note and two photographs become a quiet 15-30 second silent memory film. Nobody needs a long conversation to feel included in each other's day.
 
-## Demo video
+## Live demo and video
 
-[Watch the DOR demo on YouTube](https://www.youtube.com/watch?v=T_tKjFT25bg)
+- **Live app:** [https://kivitypes.amplify.app](https://kivitypes.amplify.app)
+- **Demo video:** [Watch the डोर demo on YouTube](https://www.youtube.com/watch?v=T_tKjFT25bg)
 
-![DOR AI story reel workflow](docs/screenshots/workflow.png)
+![डोर AI story reel workflow](docs/screenshots/workflow.png)
+
+### Try it in 5 minutes
+
+1. Open the live app and create an account.
+2. Create a family circle and invite a second account with the link or join code.
+3. Share a mood with a voice note, then confirm it.
+4. Share My Day with a photo or video.
+5. Open Reel Studio, generate a Storybook reel, add voiceover and dub it.
+6. Approve the reel; the second family account can now see it in Family Stories.
+7. Save a story/reel and open **My Stories** or **Time Machine**.
 
 ## User guide
 
@@ -92,7 +103,7 @@ A walk through the whole app, from signing up to a family watching an approved r
 
 - **Backend:** Python 3.12, FastAPI, Pydantic, SQLAlchemy 2, Alembic, PostgreSQL, JWT, S3-compatible storage, FFmpeg, APScheduler.
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, React Router, Lucide React. Mobile-first and installable-ready.
-- **AI:** Sarvam AI for family intelligence, mood understanding, speech-to-text, text-to-speech, translation and language detection.
+- **AI:** Sarvam 105B, Token Factory, Prism, Saaras v4, Dictate, Bulbul v3, Translate/Mayura, Language Identification, Document AI and Content Studio.
 - **Deployment:** Dockerfiles, Docker Compose with PostgreSQL + MinIO + API + video worker + scheduler + nginx frontend, `.env.example`, health check, CI workflow.
 
 ## Features
