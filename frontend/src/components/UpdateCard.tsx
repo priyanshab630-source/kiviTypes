@@ -1,4 +1,4 @@
-import { Headphones, Languages, MessageCircleHeart, Sparkles, WandSparkles } from 'lucide-react'
+import { Bookmark, BookmarkCheck, Headphones, Languages, MessageCircleHeart, Sparkles, WandSparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -11,8 +11,23 @@ export default function UpdateCard({ update, onChange, compact = false }: { upda
   const [translated, setTranslated] = useState('')
   const [audioUrl, setAudioUrl] = useState('')
   const [busy, setBusy] = useState('')
+  const [saved, setSaved] = useState(!!update.is_saved)
   const [error, setError] = useState('')
   const targetLanguage = user?.preferred_language === 'en-IN' ? 'hi-IN' : 'en-IN'
+
+  const toggleSave = async () => {
+    setBusy('save')
+    setError('')
+    try {
+      const result = await post(`/api/updates/${update.id}/save`)
+      setSaved(!!result.saved)
+      onChange?.()
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setBusy('')
+    }
+  }
 
   const react = async (emoji: string) => {
     setError('')
@@ -70,6 +85,9 @@ export default function UpdateCard({ update, onChange, compact = false }: { upda
             </div>
             {update.title && <h3 className="mt-1 font-display text-2xl font-bold leading-tight text-cocoa">{update.title}</h3>}
           </div>
+          <button type="button" onClick={toggleSave} disabled={busy === 'save'} className={cx('inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition', saved ? 'bg-terracotta text-ivory' : 'bg-cream text-clay hover:bg-peach')}>
+            {saved ? <BookmarkCheck className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />} {saved ? 'Saved' : 'Save'}
+          </button>
           {update.is_mine && (
             <Link to={`/studio/${update.id}`} className="hidden shrink-0 rounded-full bg-cream px-3 py-1.5 text-xs font-semibold text-clay hover:bg-peach sm:inline-flex">
               Studio

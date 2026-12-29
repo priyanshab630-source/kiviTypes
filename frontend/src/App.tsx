@@ -4,7 +4,7 @@ import { Spinner } from './components/ui'
 import { useAuth } from './context/AuthContext'
 import { FamilyPage, MemberProfilePage, SettingsPage } from './pages/AccountPages'
 import { DashboardPage, MoodHistoryPage, MoodPage, NotificationsPage } from './pages/DashboardPages'
-import { BirthdaysPage, FeedPage, MonthlyPage, QuestionsPage, TimeMachinePage } from './pages/FamilyPages'
+import { BirthdaysPage, FeedPage, MonthlyPage, MyStoriesPage, QuestionsPage, TimeMachinePage } from './pages/FamilyPages'
 import { ForgotPage, JoinPage, LandingPage, LoginPage, OnboardingPage, RegisterPage, ResetPage } from './pages/PublicPages'
 import { SharePage, StudioPage } from './pages/SharePages'
 
@@ -47,6 +47,7 @@ export default function App() {
           <Route path="/mood/history" element={<MoodHistoryPage />} />
           <Route path="/share" element={<SharePage />} />
           <Route path="/feed" element={<FeedPage />} />
+          <Route path="/my-stories" element={<MyStoriesPage />} />
           <Route path="/studio/:updateId" element={<StudioPage />} />
           <Route path="/questions" element={<QuestionsPage />} />
           <Route path="/memories" element={<TimeMachinePage />} />

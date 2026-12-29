@@ -27,6 +27,7 @@ from app.models.models import (
     MoodReaction,
     Notification,
     Reaction,
+    SavedUpdate,
     UpdateMedia,
     User,
     UserProfile,
@@ -281,6 +282,9 @@ def update_out(db: Session, update: DailyUpdate, viewer_id: str) -> dict[str, An
         select(MemoryVideo).where(MemoryVideo.update_id == update.id).order_by(MemoryVideo.created_at.desc())
     )
     include_unapproved = owner
+    is_saved = db.scalar(
+        select(SavedUpdate.id).where(SavedUpdate.user_id == viewer_id, SavedUpdate.update_id == update.id)
+    ) is not None
     video_data = None
     if video and (video.approved_at is not None or include_unapproved):
         video_data = video_out(db, video, viewer_id, include_unapproved)
@@ -299,6 +303,7 @@ def update_out(db: Session, update: DailyUpdate, viewer_id: str) -> dict[str, An
         "video": video_data,
         "reactions": reactions_for(db, "update", update.id, viewer_id),
         "is_mine": owner,
+        "is_saved": is_saved,
         "created_at": update.created_at.isoformat() if update.created_at else None,
         "updated_at": update.updated_at.isoformat() if update.updated_at else None,
         "published_at": update.published_at.isoformat() if update.published_at else None,

@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.time_utils import local_now
@@ -12,6 +12,7 @@ from app.models.models import (
     FamilyMember,
     MediaAsset,
     Reaction,
+    SavedUpdate,
     UpdateMedia,
     User,
     UserProfile,
@@ -213,6 +214,8 @@ def list_updates(
     month: int | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
+    saved_only: bool = False,
+    saved_scope: str = "me",
 ) -> tuple[list[DailyUpdate], int]:
     require_membership(db, family_id, viewer_id)
     conditions = [DailyUpdate.family_circle_id == family_id, DailyUpdate.status == "published"]
@@ -228,6 +231,14 @@ def list_updates(
         conditions.append(DailyUpdate.update_date >= date_from)
     if date_to:
         conditions.append(DailyUpdate.update_date <= date_to)
+    if saved_only:
+        if saved_scope == "me_or_author":
+            saved_ids = select(SavedUpdate.update_id).where(
+                or_(SavedUpdate.user_id == viewer_id, SavedUpdate.user_id == DailyUpdate.user_id)
+            )
+        else:
+            saved_ids = select(SavedUpdate.update_id).where(SavedUpdate.user_id == viewer_id)
+        conditions.append(DailyUpdate.id.in_(saved_ids))
     total = db.scalar(select(func.count()).select_from(DailyUpdate).where(*conditions)) or 0
     rows = db.scalars(
         select(DailyUpdate)
@@ -237,6 +248,23 @@ def list_updates(
         .offset(max(offset, 0))
     ).all()
     return rows, total
+
+
+def toggle_save_update(db: Session, viewer_id: str, update_id: str) -> dict:
+    update = get_update_for_viewer(db, update_id, viewer_id)
+    if update.status != "published":
+        raise HTTPException(status_code=409, detail="Publish this memory before saving it.")
+    existing = db.scalar(
+        select(SavedUpdate).where(SavedUpdate.user_id == viewer_id, SavedUpdate.update_id == update_id)
+    )
+    if existing is not None:
+        db.delete(existing)
+        saved = False
+    else:
+        db.add(SavedUpdate(user_id=viewer_id, update_id=update_id))
+        saved = True
+    db.commit()
+    return {"saved": saved}
 
 
 def toggle_reaction(db: Session, viewer_id: str, target_type: str, target_id: str, emoji: str) -> list[dict]:

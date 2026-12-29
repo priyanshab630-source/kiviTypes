@@ -45,6 +45,8 @@ def list_updates(
     month: int | None = Query(default=None, ge=1, le=12),
     date_from: date | None = Query(default=None),
     date_to: date | None = Query(default=None),
+    saved_only: bool = Query(default=False),
+    saved_scope: str = Query(default="me"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -60,6 +62,8 @@ def list_updates(
         month=month,
         date_from=date_from,
         date_to=date_to,
+        saved_only=saved_only,
+        saved_scope=saved_scope,
     )
     return {"items": [update_out(db, row, user.id) for row in rows], "total": total, "limit": limit, "offset": offset}
 
@@ -95,6 +99,11 @@ def delete_update(update_id: str, user: User = Depends(get_current_user), db: Se
 def publish_update(update_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     update = update_service.publish_update(db, user, update_id)
     return update_out(db, update, user.id)
+
+
+@router.post("/{update_id}/save")
+def save_update(update_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return update_service.toggle_save_update(db, user.id, update_id)
 
 
 @router.post("/{update_id}/react")

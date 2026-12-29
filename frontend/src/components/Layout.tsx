@@ -1,4 +1,4 @@
-import { Bell, BookOpen, Clock3, Home, PlusCircle, Settings, Smile, Users, type LucideIcon } from 'lucide-react'
+import { Bell, BookOpen, Bookmark, Clock3, Home, PlusCircle, Settings, Smile, Users, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -12,6 +12,7 @@ const nav: NavItem[] = [
   { to: '/mood', label: 'Mood', icon: Smile },
   { to: '/share', label: 'My Day', icon: PlusCircle, center: true },
   { to: '/feed', label: 'Stories', icon: BookOpen },
+  { to: '/my-stories', label: 'My Stories', icon: Bookmark },
 ]
 
 const moreNav: NavItem[] = [
