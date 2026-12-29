@@ -56,7 +56,7 @@ export default function Layout() {
   return (
     <div className="min-h-screen bg-ivory text-cocoa">
       <div className="mx-auto flex max-w-[1480px]">
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-[#EAD9C8] bg-[#FFF9F1]/80 px-5 py-6 backdrop-blur lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto overscroll-contain border-r border-[#EAD9C8] bg-[#FFF9F1]/80 px-5 py-6 pb-8 backdrop-blur lg:flex">
           <button onClick={() => navigate('/app')} className="text-left">
             <Logo />
           </button>

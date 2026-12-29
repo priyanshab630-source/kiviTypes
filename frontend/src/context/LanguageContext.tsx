@@ -46,8 +46,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [user?.id, user?.preferred_language])
 
   const translateBatch = useCallback(async (texts: string[], target: string) => {
-    if (!getToken() || target === 'en-IN' || texts.length === 0) return
-    const response = await post('/api/ai/translate-ui', { text: texts.join('\n'), target_language: target, source_language: 'en-IN' })
+    if (target === 'en-IN' || texts.length === 0) return
+    let response
+    try {
+      response = await post('/api/ai/translate-ui', { text: texts.join('\n'), target_language: target, source_language: 'en-IN' })
+    } catch {
+      if (!getToken()) return
+      response = await post('/api/ai/translate', { text: texts.join('\n'), target_language: target, source_language: 'en-IN', source_type: 'ui' })
+    }
     const lines = String(response.translated_text || '').split('\n')
     if (lines.length !== texts.length) return
     setCache((current) => {
@@ -61,7 +67,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const flushPending = useCallback(async (target: string) => {
     const keys = Array.from(pending.current).filter((key) => key && !cache[target]?.[key])
     pending.current.clear()
-    if (!keys.length || !getToken()) return
+    if (!keys.length) return
     try {
       const batch: string[] = []
       let chars = 0
@@ -92,7 +98,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [cache, flushPending, language])
 
   useEffect(() => {
-    if (language === 'en-IN' || !getToken()) return
+    if (language === 'en-IN') return
     const missing = CORE_KEYS.filter((key) => !cache[language]?.[key])
     if (missing.length) void translateBatch(missing, language).catch(() => {})
   }, [language, user?.id, cache, translateBatch])
@@ -111,7 +117,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       while (node) {
         const parent = node.parentElement
         const tag = parent?.tagName?.toLowerCase() || ''
-        if (['script', 'style', 'textarea', 'input', 'code', 'pre', 'noscript'].includes(tag)) {
+        if (['script', 'style', 'textarea', 'input', 'option', 'code', 'pre', 'noscript'].includes(tag)) {
           node = walker.nextNode() as Text | null
           continue
         }
