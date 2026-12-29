@@ -9,7 +9,7 @@ A daughter in another city can share her morning mood. Her mother can see it and
 ## Live demo and video
 
 - **Live app:** [https://kivitypes.amplify.app](https://kivitypes.amplify.app)
-- **Demo video:** [Watch the डोर demo on YouTube](https://www.youtube.com/watch?v=T_tKjFT25bg)
+- **Demo video:** [Watch the डोर demo on YouTube](https://www.youtube.com/watch?v=nZCZrSg1Jd0)
 
 ![डोर AI story reel workflow](docs/screenshots/workflow.png)
 
