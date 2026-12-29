@@ -20,7 +20,7 @@ from app.models.models import (
 )
 from app.services.ai_content import generate_weekly_question
 from app.services.mood_service import ensure_daily_questions
-from app.services.notification_service import create_gentle_nudges, create_notification
+from app.services.notification_service import create_gentle_nudges, create_notification, notify_birthdays
 
 logger = logging.getLogger("dor.scheduler")
 settings = get_settings()
@@ -105,10 +105,11 @@ def ensure_weekly_questions(db: Session) -> int:
 def run_cycle(db: Session | None = None) -> dict:
     own = db is None
     db = db or SessionLocal()
-    result = {"mood_reminders": 0, "gentle_nudges": 0, "weekly_questions": 0}
+    result = {"mood_reminders": 0, "gentle_nudges": 0, "weekly_questions": 0, "birthday_notifications": 0}
     try:
         result["mood_reminders"] = run_mood_reminder_cycle(db)
         result["gentle_nudges"] = create_gentle_nudges(db)
+        result["birthday_notifications"] = notify_birthdays(db)
         db.commit()
         result["weekly_questions"] = ensure_weekly_questions(db)
         return result

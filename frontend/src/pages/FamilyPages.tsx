@@ -1,4 +1,4 @@
-import { CalendarHeart, Clock3, Gift, Send, Sparkles, Users } from 'lucide-react'
+import { Clock3, Gift, Send, Sparkles, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -52,13 +52,88 @@ export function MonthlyPage() {
 }
 
 export function BirthdaysPage() {
-  const { user, familyId } = useAuth(); const [items, setItems] = useState<any[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [drafts, setDrafts] = useState<Record<string, string>>({}); const [messages, setMessages] = useState<Record<string, string>>({}); const [birthday, setBirthday] = useState(''); const [note, setNote] = useState(''); const [busy, setBusy] = useState('')
-  const load = useCallback(async () => { if (!familyId) { setLoading(false); return } try { setItems((await get(`/api/birthdays?family_id=${familyId}`)).items || []) } catch (err: any) { setError(err.message) } finally { setLoading(false) } }, [familyId])
+  const { user, familyId } = useAuth()
+  const [items, setItems] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [birthday, setBirthday] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState('')
+  const [month, setMonth] = useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1) })
+
+  const load = useCallback(async () => {
+    if (!familyId) { setLoading(false); return }
+    try { setItems((await get(`/api/birthdays?family_id=${familyId}`)).items || []) } catch (err: any) { setError(err.message) } finally { setLoading(false) }
+  }, [familyId])
   useEffect(() => { load() }, [load])
-  const draft = async (id: string) => { setBusy(id); setError(''); try { const r = await post(`/api/birthdays/${id}/draft`, { tone: 'warm' }); setDrafts((d) => ({ ...d, [id]: r.message })); setMessages((m) => ({ ...m, [id]: r.message })) } catch (err: any) { setError(err.message) } finally { setBusy('') } }
-  const wish = async (id: string) => { const message = (messages[id] || drafts[id] || '').trim(); if (!message) return; setBusy(id); setError(''); try { await post(`/api/birthdays/${id}/wish`, { message }); await load(); setMessages((m) => ({ ...m, [id]: '' })) } catch (err: any) { setError(err.message) } finally { setBusy('') } }
-  const saveOwn = async (event: React.FormEvent) => { event.preventDefault(); if (!familyId || !birthday) return; setBusy('own'); setError(''); try { await put(`/api/birthdays/${familyId}`, { birthday, note }); setBirthday(''); setNote(''); await load() } catch (err: any) { setError(err.message) } finally { setBusy('') } }
+  useEffect(() => {
+    const own = items.find((item) => item.user.id === user?.id)
+    if (own) { setBirthday(own.birthday || ''); setNote(own.note || '') }
+  }, [items, user?.id])
+
+  const saveOwn = async (event: React.FormEvent) => {
+    event.preventDefault(); if (!familyId || !birthday) return
+    setBusy('own'); setError('')
+    try { await put(`/api/birthdays/${familyId}`, { birthday, note }); await load() } catch (err: any) { setError(err.message) } finally { setBusy('') }
+  }
+
   if (!familyId) return <Empty title="No family circle yet" body="Birthday memories are shared inside a family circle." action={<Link to="/onboarding"><Button>Set up my circle</Button></Link>} />
-  const own = items.find((item) => item.user.id === user?.id)
-  return <div className="mx-auto max-w-4xl"><PageTitle eyebrow="Birthdays and special days" title="Make the day feel like home." subtitle="A gentle reminder, a few words from everyone, and a shared family memory." /><ErrorBox message={error} />{!own && <Card className="mb-5"><form onSubmit={saveOwn} className="grid gap-3 sm:grid-cols-[1fr_1.3fr_auto] sm:items-end"><Field label="Your birthday"><input className={inputClass} type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} required /></Field><Field label="A little note (optional)"><input className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Loves chai and old photographs" /></Field><Button type="submit" disabled={busy === 'own'}>{busy === 'own' ? 'Saving...' : 'Save birthday'}</Button></form></Card>}{loading ? <Spinner /> : items.length === 0 ? <Empty title="No birthdays saved yet" body="Add a birthday above and डोर will keep it close." /> : <div className="space-y-5">{items.map((item) => <Card key={item.id} className={cx(item.is_today && 'border-terracotta/40 bg-gradient-to-br from-[#FFF3E4] to-[#F7DCC7]')}><div className="flex flex-wrap items-start gap-4"><Avatar name={item.user.display_name} url={item.user.avatar_url} size="lg" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="font-display text-2xl font-bold">{item.user.display_name}</h2>{item.is_today && <span className="rounded-full bg-terracotta px-2.5 py-1 text-[10px] font-bold text-ivory">Today</span>}</div><div className="mt-1 text-sm text-mocha">{item.is_today ? 'Wishing them a beautiful year ahead.' : `${item.days_until} day${item.days_until === 1 ? '' : 's'} until ${formatDate(item.next_birthday)} · turning ${item.turning_age}`}</div>{item.note && <p className="mt-1 text-xs italic text-mocha/70">"{item.note}"</p>}</div><Gift className="h-5 w-5 text-terracotta" /></div><div className="mt-4 space-y-2">{(item.wishes || []).map((w: any) => <div key={w.id} className="rounded-2xl bg-cream/70 p-3 text-sm"><strong>{w.user.display_name}:</strong> {w.message}</div>)}</div><div className="mt-4 space-y-2"><textarea className={cx(inputClass, 'min-h-[80px]')} value={messages[item.id] ?? drafts[item.id] ?? ''} onChange={(e) => setMessages({ ...messages, [item.id]: e.target.value })} placeholder="Write a birthday wish..." maxLength={1000} /><div className="flex flex-wrap gap-2"><Button variant="soft" onClick={() => draft(item.id)} disabled={busy === item.id}><Sparkles className="h-4 w-4" /> {busy === item.id ? 'Thinking...' : 'AI draft'}</Button><Button onClick={() => wish(item.id)} disabled={busy === item.id || !(messages[item.id] ?? drafts[item.id] ?? '').trim()}><CalendarHeart className="h-4 w-4" /> Add my wish</Button></div></div></Card>)}</div>}</div>
+  const year = month.getFullYear(); const monthIndex = month.getMonth()
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate()
+  const firstDay = new Date(year, monthIndex, 1).getDay()
+  const today = new Date()
+  const birthdaysByDay: Record<number, any[]> = {}
+  for (const item of items) {
+    const date = new Date(`${item.birthday}T00:00:00`)
+    if (date.getMonth() === monthIndex) {
+      const day = date.getDate()
+      birthdaysByDay[day] = [...(birthdaysByDay[day] || []), item]
+    }
+  }
+  const monthItems = items.filter((item) => new Date(`${item.birthday}T00:00:00`).getMonth() === monthIndex)
+  const moveMonth = (delta: number) => setMonth(new Date(year, monthIndex + delta, 1))
+  const isToday = (day: number) => today.getFullYear() === year && today.getMonth() === monthIndex && today.getDate() === day
+
+  return (
+    <div className="mx-auto max-w-5xl">
+      <PageTitle eyebrow="Birthdays" title="A calendar of the people you love." subtitle="Save your birthday once; everyone in your family circle can see it and remember the day." />
+      <ErrorBox message={error} />
+      <Card className="mb-5">
+        <form onSubmit={saveOwn} className="grid gap-3 sm:grid-cols-[1fr_1.3fr_auto] sm:items-end">
+          <Field label="Your birthday"><input className={inputClass} type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} required /></Field>
+          <Field label="A little note (optional)"><input className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Loves chai and old photographs" /></Field>
+          <Button type="submit" disabled={busy === 'own'}>{busy === 'own' ? 'Saving...' : birthday ? 'Update birthday' : 'Save birthday'}</Button>
+        </form>
+      </Card>
+      <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+        <Card>
+          <div className="mb-4 flex items-center justify-between">
+            <Button variant="ghost" onClick={() => moveMonth(-1)} aria-label="Previous month">‹</Button>
+            <div className="font-display text-2xl font-bold">{month.toLocaleString('en-IN', { month: 'long', year: 'numeric' })}</div>
+            <Button variant="ghost" onClick={() => moveMonth(1)} aria-label="Next month">›</Button>
+          </div>
+          <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-wide text-mocha/55">
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => <div key={day} className="py-1">{day}</div>)}
+          </div>
+          <div className="mt-1 grid grid-cols-7 gap-1">
+            {Array.from({ length: firstDay }).map((_, index) => <div key={`blank-${index}`} />)}
+            {Array.from({ length: daysInMonth }, (_, index) => index + 1).map((day) => (
+              <div key={day} className={cx('min-h-[76px] rounded-xl border p-1.5 text-left', isToday(day) ? 'border-terracotta bg-peach/50' : birthdaysByDay[day]?.length ? 'border-[#D8B9A4] bg-cream/70' : 'border-[#EAD9C8] bg-white/35')}>
+                <div className={cx('text-xs font-semibold', isToday(day) ? 'text-terracotta' : 'text-mocha/70')}>{day}</div>
+                {(birthdaysByDay[day] || []).map((item) => <div key={item.id} className="mt-1 truncate rounded-md bg-terracotta/10 px-1 py-0.5 text-[9px] font-semibold text-clay">{item.user.display_name}</div>)}
+              </div>
+            ))}
+          </div>
+        </Card>
+        <div className="space-y-4">
+          <Card>
+            <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">This month</div>
+            {loading ? <Spinner /> : monthItems.length === 0 ? <p className="mt-3 text-sm text-mocha">No birthdays this month. Use the arrows to look around.</p> : <div className="mt-3 space-y-2">{monthItems.map((item) => <div key={item.id} className={cx('rounded-2xl border p-3', item.is_today ? 'border-terracotta bg-peach/40' : 'border-[#EAD9C8] bg-cream/50')}><div className="flex items-center gap-3"><Avatar name={item.user.display_name} url={item.user.avatar_url} size="sm" /><div className="min-w-0 flex-1"><div className="truncate font-semibold">{item.user.display_name}{item.user.id === user?.id ? ' (you)' : ''}</div><div className="text-xs text-mocha">{item.is_today ? 'Today' : formatDate(item.next_birthday)} · turning {item.turning_age}</div>{item.note && <div className="mt-1 text-xs italic text-mocha/70">"{item.note}"</div>}</div></div></div>)}</div>}
+          </Card>
+          <Card className="bg-cream/70"><p className="text-sm leading-relaxed text-mocha">Birthdays are visible to everyone in this family circle. डोर will also send a notification on the day.</p></Card>
+        </div>
+      </div>
+    </div>
+  )
 }
+

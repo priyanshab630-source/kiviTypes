@@ -42,9 +42,11 @@ export default function Layout() {
     }
     load()
     const timer = window.setInterval(load, 60000)
+    window.addEventListener('dor-notifications-changed', load)
     return () => {
       alive = false
       window.clearInterval(timer)
+      window.removeEventListener('dor-notifications-changed', load)
     }
   }, [familyId])
 

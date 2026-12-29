@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.models import (
+    Birthday,
     DailyUpdate,
     FamilyMember,
     MoodCheckin,
@@ -13,6 +14,7 @@ from app.models.models import (
     UserProfile,
 )
 from app.services.presenters import user_card
+from app.core.time_utils import local_now
 
 
 def create_notification(
@@ -124,6 +126,41 @@ def notify_video_ready(db: Session, video) -> int:
             action_url=f"/feed?update={video.update_id}",
         )
         created += 1 if n else 0
+    return created
+
+
+def notify_birthdays(db: Session) -> int:
+    """Create a birthday notification for every active family member once per day."""
+    created = 0
+    memberships = db.scalars(select(FamilyMember).where(FamilyMember.status == "active")).all()
+    for member in memberships:
+        profile = db.get(UserProfile, member.user_id)
+        row = db.scalar(
+            select(Birthday).where(
+                Birthday.family_circle_id == member.family_circle_id,
+                Birthday.user_id == member.user_id,
+            )
+        )
+        birthday = row.birthday if row else (profile.birthday if profile else None)
+        if birthday is None:
+            continue
+        today = local_now(profile.timezone if profile else None).date()
+        if birthday.month != today.month or birthday.day != today.day:
+            continue
+        name = user_card(db, member.user_id)["display_name"]
+        for recipient in active_family_members(db, member.family_circle_id):
+            is_birthday_person = recipient.user_id == member.user_id
+            n = create_notification(
+                db,
+                user_id=recipient.user_id,
+                family_circle_id=member.family_circle_id,
+                kind="birthday",
+                title=f"Happy birthday, {name}!" if is_birthday_person else "Birthday today",
+                body="Your family is thinking of you today." if is_birthday_person else f"Today is {name}'s birthday. Send them a little wish.",
+                action_url=f"/birthdays?family={member.family_circle_id}&member={member.user_id}",
+                dedupe_hours=20,
+            )
+            created += 1 if n else 0
     return created
 
 
