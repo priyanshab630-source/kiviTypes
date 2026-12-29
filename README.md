@@ -10,6 +10,8 @@ A daughter in another city can share her morning mood. Her mother can see it and
 
 [Watch the DOR demo on YouTube](https://www.youtube.com/watch?v=T_tKjFT25bg)
 
+![DOR AI story reel workflow](docs/screenshots/workflow.png)
+
 ## Detailed documentation
 
 - [Architecture](docs/architecture.md)
