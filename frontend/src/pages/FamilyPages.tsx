@@ -91,6 +91,15 @@ export function BirthdaysPage() {
     }
   }
   const monthItems = items.filter((item) => new Date(`${item.birthday}T00:00:00`).getMonth() === monthIndex)
+  const birthdayForYear = (item: any, targetYear: number) => {
+    const date = new Date(`${item.birthday}T00:00:00`)
+    return new Date(targetYear, date.getMonth(), date.getDate())
+  }
+  const ageInYear = (item: any, targetYear: number) => targetYear - new Date(`${item.birthday}T00:00:00`).getFullYear()
+  const isBirthdayToday = (item: any) => {
+    const date = birthdayForYear(item, year)
+    return date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth() && date.getDate() === today.getDate()
+  }
   const moveMonth = (delta: number) => setMonth(new Date(year, monthIndex + delta, 1))
   const isToday = (day: number) => today.getFullYear() === year && today.getMonth() === monthIndex && today.getDate() === day
 
@@ -131,8 +140,8 @@ export function BirthdaysPage() {
         </Card>
         <div className="space-y-4">
           <Card>
-            <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">This month</div>
-            {loading ? <Spinner /> : monthItems.length === 0 ? <p className="mt-3 text-sm text-mocha">No birthdays this month. Use the arrows to look around.</p> : <div className="mt-3 space-y-2">{monthItems.map((item) => <div key={item.id} className={cx('rounded-2xl border p-3', item.is_today ? 'border-terracotta bg-peach/40' : 'border-[#EAD9C8] bg-cream/50')}><div className="flex items-center gap-3"><Avatar name={item.user.display_name} url={item.user.avatar_url} size="sm" /><div className="min-w-0 flex-1"><div className="flex items-center gap-1.5"><Gift className="h-3.5 w-3.5 shrink-0 text-[#B03A2E]" /><div className="truncate font-semibold">{item.user.display_name}{item.user.id === user?.id ? ' (you)' : ''}</div></div><div className="text-xs text-mocha">{item.is_today ? 'Today' : formatDate(item.next_birthday)} · turning {item.turning_age}</div>{item.note && <div className="mt-1 text-xs italic text-mocha/70">"{item.note}"</div>}</div></div></div>)}</div>}
+            <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">Birthdays in {month.toLocaleString('en-IN', { month: 'long', year: 'numeric' })}</div>
+            {loading ? <Spinner /> : monthItems.length === 0 ? <p className="mt-3 text-sm text-mocha">No birthdays in this month. Use the arrows to look around.</p> : <div className="mt-3 space-y-2">{monthItems.map((item) => <div key={item.id} className={cx('rounded-2xl border p-3', isBirthdayToday(item) ? 'border-terracotta bg-peach/40' : 'border-[#EAD9C8] bg-cream/50')}><div className="flex items-center gap-3"><Avatar name={item.user.display_name} url={item.user.avatar_url} size="sm" /><div className="min-w-0 flex-1"><div className="flex items-center gap-1.5"><Gift className="h-3.5 w-3.5 shrink-0 text-[#B03A2E]" /><div className="truncate font-semibold">{item.user.display_name}{item.user.id === user?.id ? ' (you)' : ''}</div></div><div className="text-xs text-mocha">{isBirthdayToday(item) ? 'Today' : birthdayForYear(item, year).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} · turning {ageInYear(item, year)}</div>{item.note && <div className="mt-1 text-xs italic text-mocha/70">"{item.note}"</div>}</div></div></div>)}</div>}
           </Card>
           <Card className="bg-cream/70"><p className="text-sm leading-relaxed text-mocha">Birthdays are visible to everyone in this family circle. डोर will also send a notification on the day.</p></Card>
         </div>
