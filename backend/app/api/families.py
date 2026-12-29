@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, get_profile
+from app.api.deps import get_current_user, get_optional_user, get_profile
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.models.models import User
@@ -89,8 +89,8 @@ def leave_family(family_id: str, user: User = Depends(get_current_user), db: Ses
 
 
 @router.get("/invitations/{code}")
-def invitation_preview(code: str, db: Session = Depends(get_db)):
-    return family_service.invitation_preview(db, code)
+def invitation_preview(code: str, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+    return family_service.invitation_preview(db, code, user)
 
 
 @router.post("/invitations/{code}/accept")

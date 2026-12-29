@@ -404,7 +404,7 @@ See `docs/screenshots/` after running the app. The UI is intentionally mobile-fi
 
 ## Security and privacy decisions
 
-- JWT access tokens with `jti`; logout revokes the token server-side.
+- JWT access tokens with `jti`; logout revokes the token server-side. Sessions are capped at 72 hours from sign-in; there is no refresh path that extends the deadline.
 - bcrypt password hashing; 8-72 character passwords.
 - Every family-specific query is scoped by an active membership check, not just by a hidden UI.
 - Invitations are random, expiring, optionally email-bound, single-purpose and revocable.

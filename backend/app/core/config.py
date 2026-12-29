@@ -20,7 +20,8 @@ class Settings(BaseSettings):
     debug: bool = True
     secret_key: str = "change-me-in-production"
     jwt_algorithm: str = "HS256"
-    access_token_minutes: int = 60 * 24 * 7
+    access_token_minutes: int = 60 * 24 * 3
+    session_max_minutes: int = 60 * 24 * 3
     reset_token_minutes: int = 30
 
     database_url: str = "postgresql+psycopg://dor:dor@localhost:5432/dor"

@@ -36,6 +36,13 @@ export async function api<T = any>(path: string, options: RequestInit = {}): Pro
   const contentType = response.headers.get('content-type') || ''
   const data = contentType.includes('application/json') ? await response.json().catch(() => ({})) : await response.text()
   if (!response.ok) {
+    if (response.status === 401 && getToken() && !path.startsWith('/api/auth/login') && !path.startsWith('/api/auth/register') && !path.startsWith('/api/auth/forgot-password') && !path.startsWith('/api/auth/reset-password')) {
+      setToken(null)
+      const current = window.location.pathname + window.location.search
+      if (!current.startsWith('/login') && !current.startsWith('/register')) {
+        window.location.assign(`/login?next=${encodeURIComponent(current)}`)
+      }
+    }
     const detail = data?.detail
     const message =
       typeof detail === 'string'

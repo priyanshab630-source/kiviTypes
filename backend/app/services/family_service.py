@@ -162,7 +162,7 @@ def revoke_invitation(db: Session, user: User, invitation_id: str) -> None:
     db.commit()
 
 
-def invitation_preview(db: Session, code: str) -> dict:
+def invitation_preview(db: Session, code: str, user: User | None = None) -> dict:
     invitation = find_invitation(db, code)
     if invitation is None:
         raise HTTPException(status_code=404, detail="Invitation not found.")
@@ -176,12 +176,17 @@ def invitation_preview(db: Session, code: str) -> dict:
         status = "accepted"
     elif invitation.expires_at <= now:
         status = "expired"
+    inviter = user_card(db, invitation.invited_by_id)
+    already_member = bool(user and active_member(db, family.id, user.id))
     return {
+        "family_id": family.id,
         "family_name": family.name,
         "description": family.description,
+        "inviter_name": inviter["display_name"],
         "status": status,
         "expires_at": invitation.expires_at.isoformat(),
         "requires_email": invitation.invited_email is not None,
+        "already_member": already_member,
     }
 
 
@@ -210,8 +215,8 @@ def accept_invitation(db: Session, user: User, code: str) -> FamilyCircle:
         family = db.get(FamilyCircle, invitation.family_circle_id)
         assert family is not None
         return family
-    if invitation.accepted_at is not None and (existing is None or existing.user_id != user.id):
-        raise HTTPException(status_code=409, detail="This invitation has already been accepted.")
+    if invitation.accepted_at is not None:
+        raise HTTPException(status_code=409, detail="This invitation has already been used.")
     if existing:
         existing.status = "active"
         existing.role = invitation.role

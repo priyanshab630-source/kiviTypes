@@ -32,7 +32,8 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 def create_access_token(user_id: str) -> tuple[str, str, datetime]:
     now = datetime.now(timezone.utc)
-    expires = now + timedelta(minutes=settings.access_token_minutes)
+    effective_minutes = max(1, min(settings.access_token_minutes, settings.session_max_minutes))
+    expires = now + timedelta(minutes=effective_minutes)
     jti = secrets.token_urlsafe(24)
     payload: dict[str, Any] = {
         "sub": user_id,
@@ -54,6 +55,12 @@ def decode_access_token(token: str) -> dict[str, Any]:
         raise TokenError("Invalid token.") from exc
     if payload.get("type") != "access" or not payload.get("sub") or not payload.get("jti"):
         raise TokenError("Invalid token payload.")
+    issued_at = payload.get("iat")
+    if not isinstance(issued_at, (int, float)):
+        raise TokenError("Invalid token payload.")
+    max_session_seconds = settings.session_max_minutes * 60
+    if datetime.now(timezone.utc).timestamp() - float(issued_at) > max_session_seconds:
+        raise TokenError("Your session has expired. Sign in again.")
     return payload
 
 

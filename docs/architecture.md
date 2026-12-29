@@ -64,7 +64,7 @@ flowchart LR
 
 ## Security model
 
-- JWT bearer access tokens with `jti`; logout stores a revoked token.
+- JWT bearer access tokens with `jti`; logout stores a revoked token. The backend enforces a hard 72-hour session cap from `iat`, including for older tokens with a longer `exp`.
 - bcrypt password hashes; password reset tokens are stored hashed and expire.
 - Every family-specific endpoint requires active membership. Drafts are visible only to the author.
 - AI does not publish anything; mood and video publication require explicit user action.

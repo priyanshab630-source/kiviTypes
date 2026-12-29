@@ -141,7 +141,7 @@ export function LoginPage() {
         <Field label="Password"><input className={inputClass} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></Field>
         <Button className="w-full py-3" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</Button>
       </form>
-      <div className="mt-5 flex items-center justify-between text-xs text-mocha"><Link to="/forgot-password" className="font-semibold text-terracotta">Forgot password?</Link><Link to="/register" className="font-semibold text-terracotta">Create an account</Link></div>
+      <div className="mt-5 flex items-center justify-between text-xs text-mocha"><Link to="/forgot-password" className="font-semibold text-terracotta">Forgot password?</Link><Link to={`/register${params.get('next') ? `?next=${encodeURIComponent(params.get('next') || '')}` : ''}`} className="font-semibold text-terracotta">Create an account</Link></div>
     </AuthShell>
   )
 }
@@ -166,7 +166,7 @@ export function RegisterPage() {
         <Field label="Password" hint="At least 8 characters."><input className={inputClass} type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={8} autoComplete="new-password" /></Field>
         <Button className="w-full py-3" disabled={busy}>{busy ? 'Creating...' : 'Create my account'}</Button>
       </form>
-      <p className="mt-5 text-center text-xs text-mocha">Already here? <Link to="/login" className="font-semibold text-terracotta">Sign in</Link></p>
+      <p className="mt-5 text-center text-xs text-mocha">Already here? <Link to={`/login${params.get('next') ? `?next=${encodeURIComponent(params.get('next') || '')}` : ''}`} className="font-semibold text-terracotta">Sign in</Link></p>
     </AuthShell>
   )
 }
@@ -212,17 +212,55 @@ export function OnboardingPage() {
   return (
     <div className="min-h-screen bg-ivory px-4 py-8 text-cocoa"><div className="mx-auto max-w-3xl"><Logo /><div className="mt-8 grid gap-5 md:grid-cols-2">
       <Card><div className="text-[11px] font-bold uppercase tracking-[0.2em] text-terracotta">A new circle</div><h1 className="mt-2 font-display text-3xl font-bold">Create your family circle</h1><p className="mt-2 text-sm leading-relaxed text-mocha">Give it a name only your people would understand. You can invite everyone next.</p><form onSubmit={create} className="mt-5 space-y-4"><ErrorBox message={error} /><Field label="Family name"><input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="Our little world" required /></Field><Field label="A small note (optional)"><input className={inputClass} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="The people who make home, home." /></Field><Button className="w-full py-3" disabled={busy}>{busy ? 'Creating...' : 'Create circle'}</Button></form></Card>
-      <Card><div className="text-[11px] font-bold uppercase tracking-[0.2em] text-terracotta">Already invited</div><h2 className="mt-2 font-display text-3xl font-bold">Join a circle</h2><p className="mt-2 text-sm leading-relaxed text-mocha">Paste the invitation code you received. You will be able to accept it explicitly.</p><div className="mt-5 space-y-4"><Field label="Invitation link or code" hint="Paste the full link or type the 8-character join code."><input className={inputClass} value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABCD-2345 or https://.../join/..." /></Field><Button variant="secondary" className="w-full py-3" disabled={!code.trim()} onClick={() => navigate(`/join/${encodeURIComponent(inviteToken(code))}`)}>Review invitation</Button></div></Card>
+      <Card><div className="text-[11px] font-bold uppercase tracking-[0.2em] text-terracotta">Already invited</div><h2 className="mt-2 font-display text-3xl font-bold">Join Family</h2><p className="mt-2 text-sm leading-relaxed text-mocha">Paste the invitation code you received. You will be able to accept it explicitly.</p><div className="mt-5 space-y-4"><Field label="Invitation link or code" hint="Paste the full link or type the 8-character join code."><input className={inputClass} value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABCD-2345 or https://.../join/..." /></Field><Button variant="secondary" className="w-full py-3" disabled={!code.trim()} onClick={() => navigate(`/join/${encodeURIComponent(inviteToken(code))}`)}>Review invitation</Button></div></Card>
     </div></div></div>
   )
 }
 
 export function JoinPage() {
-  const { code } = useParams(); const { user, refreshFamilies, selectFamily, refreshUser } = useAuth(); const navigate = useNavigate()
-  const [preview, setPreview] = useState<any>(null); const [error, setError] = useState(''); const [busy, setBusy] = useState(false)
+  const { code } = useParams()
+  const { user, loading, refreshFamilies, selectFamily, refreshUser } = useAuth()
+  const navigate = useNavigate()
+  const [preview, setPreview] = useState<any>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const invitePath = `/join/${encodeURIComponent(code || '')}`
+  const loginLink = `/login?next=${encodeURIComponent(invitePath)}`
+  const registerLink = `/register?next=${encodeURIComponent(invitePath)}`
   useEffect(() => { if (!code) return; get(`/api/invitations/${encodeURIComponent(code)}`).then(setPreview).catch((err) => setError(err.message)) }, [code])
-  const accept = async () => { setBusy(true); setError(''); try { const family = await post(`/api/invitations/${encodeURIComponent(code || '')}/accept`); await refreshFamilies(); selectFamily(family.id); await refreshUser(); navigate('/app') } catch (err: any) { setError(err.message) } finally { setBusy(false) } }
+  const accept = async () => {
+    setBusy(true); setError('')
+    try {
+      const family = await post(`/api/invitations/${encodeURIComponent(code || '')}/accept`)
+      await refreshFamilies(); selectFamily(family.id); await refreshUser(); navigate('/app')
+    } catch (err: any) { setError(err.message) } finally { setBusy(false) }
+  }
+  const openFamily = async () => {
+    if (preview?.family_id) selectFamily(preview.family_id)
+    await refreshFamilies()
+    navigate('/app')
+  }
+  const statusText = preview?.status === 'expired'
+    ? 'This invitation has expired. Ask for a fresh link or code.'
+    : preview?.status === 'revoked'
+      ? 'This invitation was revoked.'
+      : preview?.status === 'accepted'
+        ? 'This invitation has already been used.'
+        : ''
+  if (loading) return <div className="min-h-screen bg-ivory"><div className="mx-auto max-w-md px-4 py-20 text-center text-mocha">Opening your invitation...</div></div>
   return (
-    <div className="min-h-screen bg-ivory px-4 py-10 text-cocoa"><div className="mx-auto max-w-md"><Link to="/"><Logo /></Link><Card className="mt-8"><h1 className="font-display text-3xl font-bold">An invitation to {preview?.family_name || 'a family circle'}</h1>{preview?.description && <p className="mt-2 text-sm text-mocha">{preview.description}</p>}<div className="mt-5 space-y-3"><ErrorBox message={error} />{preview && <div className="rounded-2xl bg-cream px-4 py-3 text-sm">Status: <strong>{preview.status}</strong></div>}{!user ? <Link to={`/login?next=/join/${code}`}><Button className="w-full py-3">Sign in to accept</Button></Link> : <Button className="w-full py-3" onClick={accept} disabled={busy || preview?.status !== 'valid'}>{busy ? 'Joining...' : 'Accept and join'}</Button>}<Link to="/onboarding" className="block text-center text-xs font-semibold text-terracotta">Back to onboarding</Link></div></Card></div></div>
+    <div className="min-h-screen bg-ivory px-4 py-10 text-cocoa"><div className="mx-auto max-w-md"><Link to="/"><Logo /></Link><Card className="mt-8">
+      <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-terracotta">Family invitation</div>
+      <h1 className="mt-2 font-display text-3xl font-bold">An invitation to {preview?.family_name || 'a family circle'}</h1>
+      {preview?.inviter_name && <p className="mt-2 text-sm text-mocha">Invited by <strong>{preview.inviter_name}</strong></p>}
+      {preview?.description && <p className="mt-2 text-sm text-mocha">{preview.description}</p>}
+      <div className="mt-5 space-y-3">
+        <ErrorBox message={error} />
+        {preview && <div className="rounded-2xl bg-cream px-4 py-3 text-sm">Status: <strong>{preview.already_member ? 'already a member' : preview.status}</strong></div>}
+        {statusText && !preview?.already_member && <div className="rounded-2xl bg-[#FBEAE5] px-4 py-3 text-sm text-[#8A3D2B]">{statusText}</div>}
+        {preview?.already_member ? <Button className="w-full py-3" onClick={openFamily}>Open family</Button> : !user ? <><Link to={loginLink}><Button className="w-full py-3">Sign in to join</Button></Link><Link to={registerLink}><Button variant="secondary" className="mt-2 w-full py-3">Create an account</Button></Link></> : <Button className="w-full py-3" onClick={accept} disabled={busy || preview?.status !== 'valid'}>{busy ? 'Joining...' : 'Join Family'}</Button>}
+        <Link to="/onboarding" className="block text-center text-xs font-semibold text-terracotta">Back to onboarding</Link>
+      </div>
+    </Card></div></div>
   )
 }

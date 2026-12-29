@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import { Spinner } from './components/ui'
 import { useAuth } from './context/AuthContext'
@@ -8,17 +8,24 @@ import { BirthdaysPage, FeedPage, MonthlyPage, QuestionsPage, TimeMachinePage } 
 import { ForgotPage, JoinPage, LandingPage, LoginPage, OnboardingPage, RegisterPage, ResetPage } from './pages/PublicPages'
 import { SharePage, StudioPage } from './pages/SharePages'
 
+function safeNext(value: string | null) {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/app'
+  return value
+}
+
 function Protected() {
   const { user, loading } = useAuth()
+  const location = useLocation()
   if (loading) return <div className="min-h-screen bg-ivory"><Spinner label="Opening DOR..." /></div>
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
   return <Outlet />
 }
 
 function PublicOnly({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
+  const location = useLocation()
   if (loading) return <div className="min-h-screen bg-ivory"><Spinner label="Opening DOR..." /></div>
-  if (user) return <Navigate to="/app" replace />
+  if (user) return <Navigate to={safeNext(new URLSearchParams(location.search).get('next'))} replace />
   return <>{children}</>
 }
 
