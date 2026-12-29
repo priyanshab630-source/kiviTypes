@@ -10,9 +10,8 @@ export function cx(...parts: Array<string | false | null | undefined>) {
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="relative grid h-10 w-10 place-items-center rounded-2xl bg-terracotta text-ivory shadow-soft">
-        <span className="font-display text-xl font-bold">ड</span>
-        <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-ivory bg-[#E9B36C]" />
+      <div className="relative h-10 w-10 overflow-hidden rounded-2xl shadow-soft">
+        <img src="/favicon.png" alt="डोर" className="h-full w-full object-cover" />
       </div>
       {!compact && (
         <div className="leading-none">
