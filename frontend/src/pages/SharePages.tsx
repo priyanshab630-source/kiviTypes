@@ -1,5 +1,5 @@
 import { Check, FileText, Film, ImagePlus, Mic, MicOff, RefreshCw, Send, Sparkles, Trash2, WandSparkles } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { CATEGORIES, api, get, post, put, uploadMedia } from '../lib/api'
@@ -84,6 +84,7 @@ export function StudioPanel({ updateId }: { updateId: string }) {
   const { familyId } = useAuth(); const [update, setUpdate] = useState<any>(null); const [video, setVideo] = useState<any>(null)
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(''); const [error, setError] = useState(''); const [editing, setEditing] = useState(false); const [style, setStyle] = useState<'photo' | 'storybook'>('photo'); const [voiceover, setVoiceover] = useState(false); const [dubLang, setDubLang] = useState('hi-IN'); const [dubbing, setDubbing] = useState<any>(null); const [dubBusy, setDubBusy] = useState(false); const [selectedDubLang, setSelectedDubLang] = useState<string | null>(null)
   const [form, setForm] = useState({ title: '', opening_text: '', closing_text: '', narrative: '', captions: '' })
+  const videoRef = useRef<HTMLVideoElement | null>(null)
 
   const fill = (v: any) => { setVideo(v); if (v) { setStyle(v.reel_style === 'storybook' ? 'storybook' : 'photo'); setVoiceover(!!v.voiceover_enabled); setForm({ title: v.title || '', opening_text: v.opening_text || '', closing_text: v.closing_text || '', narrative: v.narrative || '', captions: (v.captions || []).map((c: any) => c.text).join('\n') }) } }
   const load = useCallback(async () => { try { const u = await get(`/api/updates/${updateId}`); setUpdate(u); if (u.video) fill(u.video) } catch (err: any) { setError(err.message) } finally { setLoading(false) } }, [updateId])
@@ -120,8 +121,20 @@ export function StudioPanel({ updateId }: { updateId: string }) {
   const activeLanguageLabel = selectedDubExport ? (DUB_LANGUAGE_NAMES[selectedDubExport.target_language] || selectedDubExport.target_language) : null
 
   useEffect(() => {
-    if (!selectedDubLang && completedDubExports.length > 0) setSelectedDubLang(completedDubExports[0].target_language)
-  }, [dubbing?.exports])
+    if (completedDubExports.length === 0) return
+    const preferred = completedDubExports.find((item: any) => item.target_language === dubLang) || completedDubExports[0]
+    if (!selectedDubLang || !completedDubExports.some((item: any) => item.target_language === selectedDubLang)) {
+      setSelectedDubLang(preferred.target_language)
+    }
+  }, [dubbing?.exports, dubLang])
+
+  useEffect(() => {
+    if (!selectedDubExport) return
+    const element = videoRef.current
+    if (!element) return
+    element.load()
+    element.play().catch(() => { /* browser may require a tap for sound */ })
+  }, [activeVideoUrl])
 
   const generateMemory = async () => {
     setBusy('memory'); setError('')
@@ -147,7 +160,7 @@ export function StudioPanel({ updateId }: { updateId: string }) {
       <ErrorBox message={error} />
       <div className="grid gap-5 lg:grid-cols-[1fr_0.85fr]">
         <Card className="bg-[#2B1B13] p-3 text-ivory sm:p-4">
-          {video?.status === 'ready' && video.video_url ? <div className="space-y-2"><div className="flex items-center justify-between px-2 text-xs text-ivory/70"><span>{activeLanguageLabel ? `Now playing: ${activeLanguageLabel} (dubbed)` : 'Original reel'}</span>{activeLanguageLabel && <button type="button" onClick={() => setSelectedDubLang(null)} className="rounded-full bg-white/10 px-3 py-1 font-semibold text-ivory">Play original</button>}</div><video key={activeVideoUrl} src={activeVideoUrl} controls playsInline className="mx-auto max-h-[70vh] w-full rounded-3xl object-contain" /></div> : <div className="grid min-h-[420px] place-items-center rounded-3xl border border-white/10 bg-gradient-to-br from-[#3D2A1E] to-[#6B3F2A] p-8 text-center"><div><div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-white/10"><Film className="h-7 w-7 text-[#E9B36C]" /></div><h3 className="mt-4 font-display text-3xl font-bold">{video?.status === 'failed' ? 'The film needs another try.' : video?.status ? 'Your memory reel is being made...' : 'Ready to turn this into a memory?'}</h3><p className="mx-auto mt-2 max-w-sm text-sm text-ivory/65">{video?.status === 'failed' ? (video.error_message || 'Something interrupted the render.') : 'DOR will use only the words and media you shared. Nothing is invented.'}</p>{!video && <Button className="mt-5 bg-ivory text-cocoa hover:bg-peach" onClick={generateMemory} disabled={busy === 'memory'}><Sparkles className="h-4 w-4" /> {busy === 'memory' ? 'Writing...' : 'Generate memory narrative'}</Button>}</div></div>}
+          {video?.status === 'ready' && video.video_url ? <div className="space-y-2"><div className="flex items-center justify-between px-2 text-xs text-ivory/70"><span>{activeLanguageLabel ? `Now playing: ${activeLanguageLabel} (dubbed)` : 'Original reel'}</span>{activeLanguageLabel && <button type="button" onClick={() => setSelectedDubLang(null)} className="rounded-full bg-white/10 px-3 py-1 font-semibold text-ivory">Play original</button>}</div><video ref={videoRef} key={activeVideoUrl} src={activeVideoUrl} controls playsInline autoPlay className="mx-auto max-h-[70vh] w-full rounded-3xl object-contain" /></div> : <div className="grid min-h-[420px] place-items-center rounded-3xl border border-white/10 bg-gradient-to-br from-[#3D2A1E] to-[#6B3F2A] p-8 text-center"><div><div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-white/10"><Film className="h-7 w-7 text-[#E9B36C]" /></div><h3 className="mt-4 font-display text-3xl font-bold">{video?.status === 'failed' ? 'The film needs another try.' : video?.status ? 'Your memory reel is being made...' : 'Ready to turn this into a memory?'}</h3><p className="mx-auto mt-2 max-w-sm text-sm text-ivory/65">{video?.status === 'failed' ? (video.error_message || 'Something interrupted the render.') : 'DOR will use only the words and media you shared. Nothing is invented.'}</p>{!video && <Button className="mt-5 bg-ivory text-cocoa hover:bg-peach" onClick={generateMemory} disabled={busy === 'memory'}><Sparkles className="h-4 w-4" /> {busy === 'memory' ? 'Writing...' : 'Generate memory narrative'}</Button>}</div></div>}
           {video && video.status !== 'ready' && video.status !== 'failed' && video.status !== 'queued' && video.status !== 'generating' && <div className="mt-4 flex justify-center"><Button className="bg-ivory text-cocoa hover:bg-peach" onClick={makeVideo} disabled={busy === 'video'}><WandSparkles className="h-4 w-4" /> {busy === 'video' ? 'Starting...' : 'Create AI reel'}</Button></div>}
           {video?.status === 'failed' && <div className="mt-4 flex justify-center"><Button className="bg-ivory text-cocoa hover:bg-peach" onClick={makeVideo} disabled={busy === 'video'}><RefreshCw className="h-4 w-4" /> Try again</Button></div>}
         </Card>
