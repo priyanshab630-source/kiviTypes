@@ -55,12 +55,32 @@ def test_approved_reel_is_visible_to_all_family_members(client):
         db.commit()
     finally:
         db.close()
+    # Published updates show their latest reel to every family member.
+    db = SessionLocal()
+    try:
+        db.add(
+            MemoryVideo(
+                update_id=update_id,
+                family_circle_id=family_id,
+                user_id=update.json()["author"]["id"],
+                status="ready",
+                storage_key="families/test/reel-draft.mp4",
+                approved_at=None,
+                title="New private draft",
+                narrative="Draft",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
     for token in (a_token, b_token):
         feed = client.get(f"/api/updates?family_id={family_id}&limit=20", headers=_auth(token))
         assert feed.status_code == 200, feed.text
         item = next(row for row in feed.json()["items"] if row["id"] == update_id)
         assert item["video"] is not None
         assert item["video"]["video_url"]
+        assert item["video"]["title"] == "New private draft"
 
 
 def test_saved_story_filters_my_stories_and_time_machine(client):

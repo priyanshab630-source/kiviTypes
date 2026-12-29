@@ -127,7 +127,7 @@ export default function UpdateCard({ update, onChange, compact = false }: { upda
             <div className="overflow-hidden rounded-3xl bg-[#24160F] shadow-warm">
               <video src={video.video_url} controls playsInline className="mx-auto max-h-[560px] w-full object-contain" />
               <div className="flex flex-wrap items-center justify-between gap-2 bg-[#2F1D14] px-4 py-3 text-xs text-[#F6E8DB]">
-                <span className="inline-flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5 text-[#E9B36C]" /> {video.is_approved ? 'Shared family memory' : 'Private preview - only you can see it'}</span>
+                <span className="inline-flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5 text-[#E9B36C]" /> {video.is_approved || !update.is_mine ? 'Shared family memory' : 'Private preview - only you can see it'}</span>
                 {video.can_edit && <Link to={`/studio/${update.id}`} className="font-semibold text-[#E9B36C] hover:underline">Open studio</Link>}
               </div>
             </div>

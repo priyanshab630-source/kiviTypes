@@ -286,7 +286,7 @@ def update_out(db: Session, update: DailyUpdate, viewer_id: str) -> dict[str, An
         select(SavedUpdate.id).where(SavedUpdate.user_id == viewer_id, SavedUpdate.update_id == update.id)
     ) is not None
     video_data = None
-    if video and (video.approved_at is not None or include_unapproved):
+    if video and (video.approved_at is not None or include_unapproved or update.status == "published"):
         video_data = video_out(db, video, viewer_id, include_unapproved)
     return {
         "id": update.id,
