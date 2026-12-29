@@ -521,6 +521,13 @@ What it needs:
 - End-to-end encrypted media for the private family circle.
 - Offline drafts for My Day on mobile.
 
+## Future roadmap
+
+- **डोर mobile / Android app:** bring the family circle, My Day, mood check-ins, reels and notifications to a native Android app with offline-friendly media capture and push notifications.
+- **Complete mobile and email authentication:** add verified mobile-number OTP, email verification, secure account recovery and optional two-factor authentication.
+- **Family video calls and calling:** add consent-based one-to-one and family-group video/voice calls with missed-call notifications, privacy controls and low-bandwidth fallback.
+- **Deeper Sarvam Voice Agents / Cowork workflows:** optional voice check-in calls and assistant workflows that help families capture and revisit moments.
+
 ## Known limitations and sensible next steps
 
 - Password reset email needs SMTP credentials in production; without them, the token is only returned in debug mode.
